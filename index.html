@@ -617,40 +617,54 @@ async function qrPublico() {
   const h = new Date();
   const hoyIso = h.getFullYear() + '-' + pad(h.getMonth() + 1) + '-' + pad(h.getDate());
   const dias = tareo.data || [];
-  const iniMes = dias[0]?.fecha || '';
-  const anio = iniMes ? +iniMes.slice(0,4) : h.getFullYear();
-  const mes  = iniMes ? +iniMes.slice(5,7) : h.getMonth() + 1;
-  const mesTxt = TQ_MESES[mes - 1] + ' ' + anio;
-  const ultimoDia = new Date(anio, mes, 0).getDate();
 
-  const byFecha = {}, conteo = {}, desc = {};
+  // Resumen general (todo el proyecto) por código.
+  const conteoTot = {}, descTot = {};
   dias.forEach(d => {
     const k = (d.codigo || '').toUpperCase();
-    byFecha[d.fecha] = k;
-    conteo[k] = (conteo[k] || 0) + 1;
-    desc[k] = d.descripcion || '';
+    conteoTot[k] = (conteoTot[k] || 0) + 1;
+    descTot[k] = d.descripcion || '';
   });
-
-  let celdas = '';
-  for (let i = 0; i < new Date(anio, mes - 1, 1).getDay(); i++) celdas += '<div></div>';
-  for (let d = 1; d <= ultimoDia; d++) {
-    const iso = anio + '-' + pad(mes) + '-' + pad(d);
-    const k = byFecha[iso];
-    const esHoy = iso === hoyIso ? ' tq-hoy' : '';
-    if (k) {
-      const [bg, fg] = TQ_COLOR[k] || ['#f1f5f9', '#334155'];
-      celdas += `<div class="tq-d${esHoy}" style="background:${bg};color:${fg}"><span class="tq-n">${d}</span><span class="tq-c">${esc(k)}</span></div>`;
-    } else {
-      celdas += `<div class="tq-d tq-vacio${esHoy}"><span class="tq-n">${d}</span></div>`;
-    }
-  }
-
-  const codigos = Object.keys(conteo).sort((a, b) => conteo[b] - conteo[a]);
-  const tiles = codigos.map(k => {
+  const tiles = (cnt, dsc) => Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(k => {
     const [bg, fg] = TQ_COLOR[k] || ['#f1f5f9', '#334155'];
-    return `<div class="tq-tile" style="background:${bg};color:${fg}"><div class="tq-tn">${conteo[k]}</div><div class="tq-tc">${esc(k)}</div><div class="tq-td">${esc(desc[k])}</div></div>`;
+    return `<div class="tq-tile" style="background:${bg};color:${fg}"><div class="tq-tn">${cnt[k]}</div><div class="tq-tc">${esc(k)}</div><div class="tq-td">${esc(dsc[k])}</div></div>`;
   }).join('');
-  const total = dias.length;
+
+  // Agrupar por mes (más reciente primero).
+  const meses = {};
+  dias.forEach(d => { const m = d.fecha.slice(0, 7); (meses[m] = meses[m] || []).push(d); });
+  const claves = Object.keys(meses).sort().reverse();
+
+  const bloquesMes = claves.map(clave => {
+    const lista = meses[clave];
+    const anio = +clave.slice(0, 4), mes = +clave.slice(5, 7);
+    const ultimoDia = new Date(anio, mes, 0).getDate();
+    const byFecha = {}, conteo = {}, desc = {};
+    lista.forEach(d => {
+      const k = (d.codigo || '').toUpperCase();
+      byFecha[d.fecha] = k;
+      conteo[k] = (conteo[k] || 0) + 1;
+      desc[k] = d.descripcion || '';
+    });
+    let celdas = '';
+    for (let i = 0; i < new Date(anio, mes - 1, 1).getDay(); i++) celdas += '<div></div>';
+    for (let dd = 1; dd <= ultimoDia; dd++) {
+      const iso = anio + '-' + pad(mes) + '-' + pad(dd);
+      const k = byFecha[iso];
+      const esHoy = iso === hoyIso ? ' tq-hoy' : '';
+      if (k) {
+        const [bg, fg] = TQ_COLOR[k] || ['#f1f5f9', '#334155'];
+        celdas += `<div class="tq-d${esHoy}" style="background:${bg};color:${fg}"><span class="tq-n">${dd}</span><span class="tq-c">${esc(k)}</span></div>`;
+      } else {
+        celdas += `<div class="tq-d tq-vacio${esHoy}"><span class="tq-n">${dd}</span></div>`;
+      }
+    }
+    return `<div class="tq-card">
+      <div class="tq-sec">${esc(TQ_MESES[mes - 1] + ' ' + anio)} <span class="tq-mct">${lista.length} días</span></div>
+      <div class="tq-tiles">${tiles(conteo, desc)}</div>
+      <div class="tq-grid" style="margin-top:12px">${['D','L','M','M','J','V','S'].map(x => `<div class="tq-dow">${x}</div>`).join('')}${celdas}</div>
+    </div>`;
+  }).join('');
 
   box.innerHTML = `
   <style>
@@ -662,12 +676,12 @@ async function qrPublico() {
     .tq-nom{font-weight:800;font-size:17px;line-height:1.25}
     .tq-sub{color:#64748b;font-size:13px;margin-top:3px}
     .tq-sec{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1e7a4c;font-weight:800;margin-bottom:12px}
+    .tq-mct{color:#94a3b8;font-weight:700;margin-left:6px;text-transform:none;letter-spacing:0}
     .tq-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
     .tq-tile{border-radius:14px;padding:12px}
     .tq-tn{font-size:26px;font-weight:800;line-height:1}
     .tq-tc{font-size:13px;font-weight:800;margin-top:6px}
     .tq-td{font-size:12px;opacity:.9;margin-top:2px}
-    .tq-tot{font-size:13px;color:#64748b;margin-top:10px;text-align:center}
     .tq-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
     .tq-dow{text-align:center;font-size:11px;color:#94a3b8;font-weight:700;padding-bottom:2px}
     .tq-d{border-radius:10px;padding:6px 2px;text-align:center;min-height:52px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -683,14 +697,7 @@ async function qrPublico() {
       <div class="tq-head"><div class="tq-ini">${esc((f.apellidos_nombres || '?').charAt(0))}</div>
         <div><div class="tq-nom">${esc(f.apellidos_nombres)}</div><div class="tq-sub">${esc(f.cargo || '')}</div><div class="tq-sub">${esc(f.codigo || '')}${f.aportado_por ? ' · ' + esc(f.aportado_por) : ''}</div></div></div>
     </div>
-    <div class="tq-card">
-      <div class="tq-sec">Resumen de ${esc(mesTxt)}</div>
-      ${total ? `<div class="tq-tiles">${tiles}</div><div class="tq-tot">${total} días registrados</div>` : '<p style="margin:0">Aún no hay días registrados este mes.</p>'}
-    </div>
-    <div class="tq-card">
-      <div class="tq-sec">Calendario</div>
-      <div class="tq-grid">${['D','L','M','M','J','V','S'].map(x => `<div class="tq-dow">${x}</div>`).join('')}${celdas}</div>
-    </div>
+    ${dias.length ? `<div class="tq-card"><div class="tq-sec">Resumen del proyecto <span class="tq-mct">${dias.length} días registrados</span></div><div class="tq-tiles">${tiles(conteoTot, descTot)}</div></div>${bloquesMes}` : '<div class="tq-card"><p style="margin:0">Aún no hay días registrados.</p></div>'}
     <div class="tq-foot">Actualizado hasta el ${pad(h.getDate())}/${pad(h.getMonth() + 1)}/${h.getFullYear()}</div>
   </div>`;
 }
