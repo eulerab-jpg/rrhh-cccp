@@ -1329,10 +1329,11 @@ async function verFicha(id) {
         <button id="asOk">Asignar</button></div>` : ''}` : ''}
     <h3 style="font-size:14px;margin:14px 0 6px">Últimos 45 días y próximos 30</h3>
     <div style="display:flex;flex-wrap:wrap;gap:2px">${(tar || []).map(r => `<span title="${fmtF(r.fecha)}" style="opacity:${r.fuente === 'PROGRAMADO' ? .45 : 1}">${badge(r.codigo)}</span>`).join('')}</div>
-    ${esRes() ? `<h3 style="font-size:14px;margin:14px 0 6px">Ajustes de saldo</h3>
-      ${(aju || []).map(a => `<div>${fmtF(a.fecha)} · ${a.dias} días · ${esc(a.motivo)}</div>`).join('') || '<div style="color:var(--suave)">Sin ajustes.</div>'}
-      <div class="barra" style="margin-top:8px"><div><label>Días (+ a favor, − en contra)</label><input id="ajD" type="number" step="0.5" size="6"></div>
-        <div style="flex:1"><label>Motivo</label><input id="ajM" style="width:100%"></div><button id="ajOk">Agregar ajuste</button></div>` : ''}
+    ${puedeTarear() ? `<h3 style="font-size:14px;margin:14px 0 6px">Ajustes de saldo (días ya pagados)</h3>
+      ${(aju || []).map(a => `<div>Mes ${esc(a.periodo)} · registrado ${fmtF(a.fecha)} · ${a.dias} días · ${esc(a.motivo)}</div>`).join('') || '<div style="color:var(--suave)">Sin ajustes.</div>'}
+      <div class="barra" style="margin-top:8px"><div><label>Mes que corresponde</label><input id="ajP" type="month" value="${hoy().slice(0, 7)}"></div>
+        <div><label>Días (+ se le debe más, − ya pagados)</label><input id="ajD" type="number" step="0.5" size="6"></div>
+        <div style="flex:1"><label>Motivo</label><input id="ajM" style="width:100%" placeholder="Ej: pagado en planilla"></div><button id="ajOk">Agregar ajuste</button></div>` : ''}
     <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button></div>`);
   $('#bFoto').onclick = () => imprimirFotochecks([p]);
   if ($('#fichaFotoIn')) $('#fichaFotoIn').onchange = async e => {
@@ -1354,10 +1355,13 @@ async function verFicha(id) {
     if (error) { toast(errMsg(error), true); return; } toast('Asignación quitada.'); await cargarBase(); verFicha(id);
   });
   if ($('#ajOk')) $('#ajOk').onclick = async () => {
-    const dias = Number($('#ajD').value), motivo = $('#ajM').value.trim();
-    if (!dias || !motivo) { toast('Indica días y motivo.', true); return; }
-    const { error } = await sb.from('ajustes_saldo').insert({ personal_id: id, fecha: hoy(), dias, motivo });
-    if (error) { toast(errMsg(error), true); return; } toast('Ajuste registrado.'); verFicha(id);
+    const dias = Number($('#ajD').value), motivo = $('#ajM').value.trim(), periodo = $('#ajP').value;
+    if (!dias || !motivo || !periodo) { toast('Indica mes, días y motivo.', true); return; }
+    // Control de duplicados: un solo ajuste por trabajador y mes
+    if ((aju || []).some(a => a.periodo === periodo)) { toast(`Ya existe un ajuste de este trabajador para el mes ${periodo}. Si hay que corregirlo, pídele al residente.`, true); return; }
+    const { error } = await sb.from('ajustes_saldo').insert({ personal_id: id, fecha: hoy(), periodo, dias, motivo });
+    if (error) { toast(error.code === '23505' ? `Ya existe un ajuste de este trabajador para el mes ${periodo}.` : errMsg(error), true); return; }
+    toast('Ajuste registrado.'); verFicha(id);
   };
 }
 
