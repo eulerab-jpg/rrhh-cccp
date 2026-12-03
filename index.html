@@ -456,7 +456,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const S = { user: null, rol: null, nombre: '', cfg: {}, cod: [], codMap: {}, cargos: [], listas: {}, personal: [], pMap: {},
   proyectos: [], prMap: {}, principal: null, asig: [],
-  f: { estado: 'ACTIVO', proyecto: '', funcion: '', categoria: [], aportado_por: [], area: [], grupo_roster: '', cargo: [], turno_base: [], q: '', semaforo: '' },
+  f: { estado: 'ACT+PROC', proyecto: '', funcion: '', categoria: [], aportado_por: [], area: [], grupo_roster: '', cargo: [], turno_base: [], q: '', semaforo: '' },
   vista: 'tareo', mes: null };
 
 /* ---------------- utilidades ---------------- */
@@ -729,6 +729,7 @@ const VISTAS = [
   ['panel', 'Panel y saldos', () => true],
   ['liquid', 'Liquidación por proyecto', () => true],
   ['personal', 'Personal', () => true],
+  ['ingreso', 'Ingreso / Egreso', () => true],
   ['exportar', 'Exportar OCP', () => puedeTarear()],
   ['solicitudes', 'Solicitudes', () => puedeTarear()],
   ['ajustes', 'Usuarios y ajustes', () => esRes()],
@@ -746,7 +747,7 @@ function ir(v) {
   S.vista = v; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('act', b.dataset.v === v));
   document.getElementById('selBar')?.remove();
   $('#view').innerHTML = '<div class="carga">Cargando…</div>';
-  ({ tareo: vTareo, roster: vRoster, panel: vPanel, liquid: vLiquid, personal: vPersonal, exportar: vExportar, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
+  ({ tareo: vTareo, roster: vRoster, panel: vPanel, liquid: vLiquid, personal: vPersonal, ingreso: vIngreso, exportar: vExportar, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
     .catch(e => { if (!vigente(t)) return; console.error(e); $('#view').innerHTML = `<div class="aviso">Error: ${esc(errMsg(e))}</div>`; });
 }
 
@@ -756,7 +757,7 @@ function htmlFiltros(extra = '') {
   const opciones = campo => {
     if (campo === 'proyecto') return `<option value="">Todos</option>` + S.proyectos.filter(p => p.estado === 'ACTIVO').map(p => `<option value="${p.id}">${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join('');
     const vals = [...new Set(S.personal.map(p => p[campo]).filter(Boolean))].sort();
-    if (campo === 'estado') return `<option value="ACTIVO">ACTIVO</option><option value="PROCESO">PROCESO</option><option value="BAJA">BAJA</option><option value="">TODOS</option>`;
+    if (campo === 'estado') return `<option value="ACT+PROC">ACTIVO + PROCESO</option><option value="ACTIVO">ACTIVO</option><option value="PROCESO">PROCESO</option><option value="BAJA">BAJA</option><option value="">TODOS</option>`;
     return `<option value="">Todos</option>` + vals.map(v => `<option>${esc(v)}</option>`).join('');
   };
   const filtros = variosProyectos() ? [FILTROS[0], ['proyecto', 'Proyecto'], ...FILTROS.slice(1)] : FILTROS;
@@ -828,7 +829,7 @@ document.addEventListener('click', () => document.querySelectorAll('.msel-pan').
 function filtrar(lista, fecha) {
   const f = S.f, q = (f.q || '').trim().toUpperCase();
   return lista.filter(p => {
-    if (f.estado && p.estado !== f.estado) return false;
+    if (f.estado === 'ACT+PROC' ? !['ACTIVO', 'PROCESO'].includes(p.estado) : (f.estado && p.estado !== f.estado)) return false;
     for (const c of MULTI) if (f[c]?.length && !f[c].includes(p[c])) return false;
     if (f.proyecto && fecha !== false) {   // fecha === false: el llamador filtra el proyecto por su cuenta
       const fp = typeof fecha === 'function' ? fecha(p) : proyDe(p.id, fecha || hoy());
@@ -1238,8 +1239,13 @@ async function vPanel(t) {
     const cob = grupos.map(g => { const ids = lista.filter(x => x.p.grupo_roster === g).map(x => x.p.id);
       return `<tr><td>${esc(g)}</td>${dias.map(d => { let a = 0, n = 0; ids.forEach(id => { const c = S.codMap[ros[id + '|' + d]?.codigo]; if (c && Number(c.dia_trabajado) > 0) c.es_noche ? n++ : a++; });
         return `<td class="num">${a || ''}${n ? ` <span style="color:var(--azul)">/ ${n}</span>` : ''}</td>`; }).join('')}</tr>`; }).join('');
+    const cntEst = { ACTIVO: 0, PROCESO: 0, BAJA: 0 };
+    S.personal.forEach(p => { if (p.estado in cntEst) cntEst[p.estado]++; });
     $('#pCont').innerHTML = `
       <div class="kpis">
+        <div class="kpi verde"><b>${cntEst.ACTIVO}</b><span>ACTIVO</span></div>
+        <div class="kpi naranja"><b>${cntEst.PROCESO}</b><span>PROCESO</span></div>
+        <div class="kpi"><b>${cntEst.BAJA}</b><span>BAJA</span></div>
         <div class="kpi"><b>${kp.activos}</b><span>Trabajadores en la vista</span></div>
         <div class="kpi verde"><b>${kp.dia}</b><span>Hoy en mina · día</span></div>
         <div class="kpi azul"><b>${kp.noche}</b><span>Hoy en mina · noche</span></div>
@@ -1495,6 +1501,36 @@ function asignarProyecto(lista) {
 /* =========================================================
    VISTA: EXPORTAR F-PRO-15
    ========================================================= */
+/* =========================================================
+   VISTA: INGRESO / EGRESO (solo personal del roster)
+   Salidas = fecha de cese. Ingresos = fecha de ingreso.
+   Quien no aparece en estas listas continúa en el periodo.
+   ========================================================= */
+async function vIngreso() {
+  const h = hoy();
+  const desde = S.ieDesde || h.slice(0, 8) + '01';
+  const hasta = S.ieHasta || h;
+  const roster = S.personal.filter(p => p.grupo_roster);
+  const salidas = roster.filter(p => p.fecha_cese && p.fecha_cese >= desde && p.fecha_cese <= hasta)
+    .sort((a, b) => a.fecha_cese.localeCompare(b.fecha_cese));
+  const ingresos = roster.filter(p => p.fecha_ingreso && p.fecha_ingreso >= desde && p.fecha_ingreso <= hasta)
+    .sort((a, b) => a.fecha_ingreso.localeCompare(b.fecha_ingreso));
+  const tabla = (lista, campo) => lista.length
+    ? `<div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Grupo</th><th>Fecha</th></tr></thead><tbody>${lista.map(p =>
+        `<tr><td>${esc(p.apellidos_nombres)}</td><td>${esc(p.cargo || '')}</td><td>${esc(p.grupo_roster || '')}</td><td>${fmtF(p[campo])}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p style="margin:0;color:var(--suave)">Sin registros en el periodo.</p>';
+  $('#view').innerHTML = `
+    <div class="barra">
+      <div><label>Desde</label><input type="date" id="ieD" value="${desde}"></div>
+      <div><label>Hasta</label><input type="date" id="ieH" value="${hasta}"></div>
+    </div>
+    <div class="panel"><h3>Salidas (fecha de cese) · ${salidas.length}</h3>${tabla(salidas, 'fecha_cese')}</div>
+    <div class="panel"><h3>Ingresos (fecha de ingreso) · ${ingresos.length}</h3>${tabla(ingresos, 'fecha_ingreso')}</div>
+    <p style="font-size:12px;color:var(--suave)">Quien no aparece en estas listas continúa trabajando en el periodo.</p>`;
+  $('#ieD').onchange = e => { S.ieDesde = e.target.value; vIngreso(); };
+  $('#ieH').onchange = e => { S.ieHasta = e.target.value; vIngreso(); };
+}
+
 async function vExportar(t) {
   const tk = t ?? ++NAV;
   const ym = S.mesExp || (() => { const d = new Date(hoy() + 'T12:00:00Z'); d.setUTCDate(0); return d.toISOString().slice(0, 7); })();
