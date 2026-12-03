@@ -579,6 +579,7 @@ $('#fLogin').addEventListener('submit', async e => {
 $('#bSalir').addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
 
 async function iniciar() {
+  if (new URLSearchParams(location.search).get('qr')) { await qrPublico(); return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { await qrPublico(); return; }
   S.user = session.user;
@@ -604,66 +605,93 @@ const TQ_COLOR = { T:['#1e7a4c','#fff'], TN:['#0f4d30','#fff'], L:['#e2e8f0','#3
 
 async function qrPublico() {
   const qr = new URLSearchParams(location.search).get('qr'); if (!qr) return;
+  document.body.innerHTML = '<div id="qrPublico"></div>';
+  const box = $('#qrPublico');
+  box.innerHTML = '<p style="padding:24px;text-align:center">Cargando su tareo…</p>';
   const [ficha, tareo] = await Promise.all([sb.rpc('ficha_qr', { p_token: qr }), sb.rpc('tareo_qr', { p_token: qr })]);
   const f = ficha.data?.[0];
-  const box = $('#qrPublico');
   if (!f) { box.innerHTML = '<p style="padding:24px;text-align:center">Código QR no válido.</p>'; return; }
   if (tareo.error) { box.innerHTML = '<p style="padding:24px;text-align:center">No se pudo cargar el tareo. Intente de nuevo.</p>'; return; }
 
+  const pad = n => String(n).padStart(2, '0');
   const h = new Date();
+  const hoyIso = h.getFullYear() + '-' + pad(h.getMonth() + 1) + '-' + pad(h.getDate());
   const dias = tareo.data || [];
   const iniMes = dias[0]?.fecha || '';
   const anio = iniMes ? +iniMes.slice(0,4) : h.getFullYear();
   const mes  = iniMes ? +iniMes.slice(5,7) : h.getMonth() + 1;
   const mesTxt = TQ_MESES[mes - 1] + ' ' + anio;
+  const ultimoDia = new Date(anio, mes, 0).getDate();
 
-  const conteo = {}, desc = {};
-  dias.forEach(d => { const k = (d.codigo || '').toUpperCase(); conteo[k] = (conteo[k] || 0) + 1; desc[k] = d.descripcion || ''; });
+  const byFecha = {}, conteo = {}, desc = {};
+  dias.forEach(d => {
+    const k = (d.codigo || '').toUpperCase();
+    byFecha[d.fecha] = k;
+    conteo[k] = (conteo[k] || 0) + 1;
+    desc[k] = d.descripcion || '';
+  });
 
   let celdas = '';
-  if (dias.length) {
-    for (let i = 0; i < new Date(iniMes + 'T00:00:00').getDay(); i++) celdas += '<div></div>';
-    dias.forEach(d => {
-      const k = (d.codigo || '').toUpperCase();
+  for (let i = 0; i < new Date(anio, mes - 1, 1).getDay(); i++) celdas += '<div></div>';
+  for (let d = 1; d <= ultimoDia; d++) {
+    const iso = anio + '-' + pad(mes) + '-' + pad(d);
+    const k = byFecha[iso];
+    const esHoy = iso === hoyIso ? ' tq-hoy' : '';
+    if (k) {
       const [bg, fg] = TQ_COLOR[k] || ['#f1f5f9', '#334155'];
-      celdas += `<div class="tq-d" style="background:${bg};color:${fg}"><span class="tq-n">${+d.fecha.slice(8,10)}</span><span class="tq-c">${esc(k)}</span></div>`;
-    });
+      celdas += `<div class="tq-d${esHoy}" style="background:${bg};color:${fg}"><span class="tq-n">${d}</span><span class="tq-c">${esc(k)}</span></div>`;
+    } else {
+      celdas += `<div class="tq-d tq-vacio${esHoy}"><span class="tq-n">${d}</span></div>`;
+    }
   }
-  const leyenda = Object.keys(conteo).map(k => {
-    const [bg] = TQ_COLOR[k] || ['#f1f5f9'];
-    return `<div class="tq-leg"><span class="tq-sw" style="background:${bg}"></span><b>${esc(k)}</b> ${esc(desc[k])}<span class="tq-cnt">${conteo[k]}</span></div>`;
+
+  const codigos = Object.keys(conteo).sort((a, b) => conteo[b] - conteo[a]);
+  const tiles = codigos.map(k => {
+    const [bg, fg] = TQ_COLOR[k] || ['#f1f5f9', '#334155'];
+    return `<div class="tq-tile" style="background:${bg};color:${fg}"><div class="tq-tn">${conteo[k]}</div><div class="tq-tc">${esc(k)}</div><div class="tq-td">${esc(desc[k])}</div></div>`;
   }).join('');
+  const total = dias.length;
 
   box.innerHTML = `
   <style>
-    .tq-wrap{max-width:460px;margin:0 auto;padding:16px;font-family:system-ui,sans-serif;color:#0f172a}
-    .tq-card{background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(15,23,42,.10);padding:18px;margin-bottom:14px}
+    body{margin:0;background:#f1f5f9}
+    .tq-wrap{max-width:460px;margin:0 auto;padding:14px;font-family:system-ui,sans-serif;color:#0f172a}
+    .tq-card{background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(15,23,42,.08);padding:18px;margin-bottom:14px}
     .tq-head{display:flex;gap:12px;align-items:center}
-    .tq-ini{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1e7a4c,#0f4d30);color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
-    .tq-nom{font-weight:800;font-size:17px}
-    .tq-sub{color:#64748b;font-size:13px;margin-top:2px}
-    .tq-mes{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1e7a4c;font-weight:800;margin-bottom:10px}
+    .tq-ini{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#1e7a4c,#0f4d30);color:#fff;font-weight:800;font-size:24px;display:flex;align-items:center;justify-content:center;flex:none}
+    .tq-nom{font-weight:800;font-size:17px;line-height:1.25}
+    .tq-sub{color:#64748b;font-size:13px;margin-top:3px}
+    .tq-sec{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1e7a4c;font-weight:800;margin-bottom:12px}
+    .tq-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .tq-tile{border-radius:14px;padding:12px}
+    .tq-tn{font-size:26px;font-weight:800;line-height:1}
+    .tq-tc{font-size:13px;font-weight:800;margin-top:6px}
+    .tq-td{font-size:12px;opacity:.9;margin-top:2px}
+    .tq-tot{font-size:13px;color:#64748b;margin-top:10px;text-align:center}
     .tq-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-    .tq-dow{text-align:center;font-size:11px;color:#94a3b8;font-weight:700}
-    .tq-d{border-radius:10px;padding:6px 2px;text-align:center;min-height:48px;display:flex;flex-direction:column;justify-content:center}
-    .tq-n{font-size:12px;font-weight:700;opacity:.85}
+    .tq-dow{text-align:center;font-size:11px;color:#94a3b8;font-weight:700;padding-bottom:2px}
+    .tq-d{border-radius:10px;padding:6px 2px;text-align:center;min-height:52px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+    .tq-vacio{background:#f8fafc;color:#cbd5e1;border:1px dashed #e2e8f0}
+    .tq-vacio .tq-n{color:#94a3b8;opacity:1}
+    .tq-hoy{outline:2px solid #0f172a;outline-offset:1px}
+    .tq-n{font-size:12px;font-weight:700;opacity:.9}
     .tq-c{font-size:13px;font-weight:800}
-    .tq-leg{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid #f1f5f9}
-    .tq-sw{width:14px;height:14px;border-radius:4px;flex:none}
-    .tq-cnt{margin-left:auto;font-weight:800;color:#1e7a4c}
-    .tq-foot{text-align:center;color:#94a3b8;font-size:12px;margin-top:6px}
+    .tq-foot{text-align:center;color:#94a3b8;font-size:12px;margin:4px 0 16px}
   </style>
   <div class="tq-wrap">
     <div class="tq-card">
       <div class="tq-head"><div class="tq-ini">${esc((f.apellidos_nombres || '?').charAt(0))}</div>
-        <div><div class="tq-nom">${esc(f.apellidos_nombres)}</div><div class="tq-sub">${esc(f.cargo || '')} · ${esc(f.codigo || '')}</div></div></div>
+        <div><div class="tq-nom">${esc(f.apellidos_nombres)}</div><div class="tq-sub">${esc(f.cargo || '')}</div><div class="tq-sub">${esc(f.codigo || '')}${f.aportado_por ? ' · ' + esc(f.aportado_por) : ''}</div></div></div>
     </div>
     <div class="tq-card">
-      <div class="tq-mes">Tareo de ${esc(mesTxt)}</div>
-      ${dias.length ? `<div class="tq-grid">${['D','L','M','M','J','V','S'].map(x => `<div class="tq-dow">${x}</div>`).join('')}${celdas}</div>` : '<p>Aún no hay días registrados este mes.</p>'}
+      <div class="tq-sec">Resumen de ${esc(mesTxt)}</div>
+      ${total ? `<div class="tq-tiles">${tiles}</div><div class="tq-tot">${total} días registrados</div>` : '<p style="margin:0">Aún no hay días registrados este mes.</p>'}
     </div>
-    ${dias.length ? `<div class="tq-card"><div class="tq-mes">Resumen</div>${leyenda}</div>` : ''}
-    <div class="tq-foot">Mostrando hasta hoy · ${h.getDate()}/${h.getMonth() + 1}/${h.getFullYear()}</div>
+    <div class="tq-card">
+      <div class="tq-sec">Calendario</div>
+      <div class="tq-grid">${['D','L','M','M','J','V','S'].map(x => `<div class="tq-dow">${x}</div>`).join('')}${celdas}</div>
+    </div>
+    <div class="tq-foot">Actualizado hasta el ${pad(h.getDate())}/${pad(h.getMonth() + 1)}/${h.getFullYear()}</div>
   </div>`;
 }
 
