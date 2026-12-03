@@ -95,14 +95,24 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 #pop .cods button{padding:3px 6px;font-size:12px;font-weight:600;color:#fff;border:none}
 .aviso{background:#fff7e0;border:1px solid #f3dc9a;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
 .carga{color:var(--suave);padding:20px;text-align:center}
-.fotocheck{width:54mm;height:86mm;border:1px solid #999;border-radius:3mm;overflow:hidden;text-align:center;font-size:7.5pt;display:flex;flex-direction:column;align-items:center;background:#fff;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.fotocheck .fc-top{width:100%;background:#018e64;color:#fff;padding:1.5mm 2mm;display:flex;align-items:center;gap:2mm;font-size:6.5pt;font-weight:600;text-align:left;line-height:1.15}
-.fotocheck .fc-top img{height:9mm;background:#fff;border-radius:1mm;padding:.5mm}
-.fotocheck .foto{width:24mm;height:29mm;margin-top:2mm;border:1px solid #ccc;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:7pt;object-fit:cover}
-.fotocheck b{font-size:8pt;margin-top:1.5mm;padding:0 2mm;line-height:1.15}
-.fotocheck .fc-cargo{color:#0b6b4f;font-weight:600;padding:0 2mm}
-.fotocheck .fc-qr{width:20mm;margin-top:1mm}
-.fotocheck .fc-pie{margin-top:auto;width:100%;background:#eef6f2;padding:1mm;font-size:6pt;color:#444}
+.fotocheck{width:54mm;height:86mm;border:0.3mm solid #222;border-radius:2mm;position:relative;overflow:hidden;background:#fff;color:#000;text-align:center;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fotocheck .fc-hd{font-size:7pt;font-weight:700;margin-top:2.5mm}
+.fotocheck .fc-gs{position:absolute;left:3mm;top:13mm;font-size:5pt;line-height:1.1}
+.fotocheck .fc-gs b{display:block;font-size:9pt;margin:0;padding:0}
+.fotocheck .foto{width:24mm;height:29mm;margin-top:1.5mm;border:0.2mm solid #888;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:7pt;object-fit:cover}
+.fotocheck .fc-dni{font-size:9pt;font-weight:700;margin-top:.8mm}
+.fotocheck .fc-band{width:100%;background:#018e64;color:#fff;font-size:6.8pt;font-weight:700;padding:1mm 1.5mm;margin-top:1mm;line-height:1.15;box-sizing:border-box}
+.fotocheck .fc-emp{margin-top:1.2mm;border:0.4mm solid #000;background:#f5a300;font-size:6pt;font-weight:700;padding:.8mm 1.5mm;line-height:1.1;width:44mm;box-sizing:border-box}
+.fotocheck .fc-qr{width:19mm;margin-top:1.5mm}
+.fotocheck .fc-sup{position:absolute;right:3mm;bottom:1.5mm;font-size:5pt}
+.fotocheck.fc-reverso{align-items:stretch;text-align:left;padding:3mm 3mm 0;box-sizing:border-box}
+.fotocheck.fc-reverso .fc-ref{font-size:5pt;text-align:right}
+.fotocheck.fc-reverso .fc-unidad{font-size:7.5pt;font-weight:700;text-align:center;margin-top:2mm}
+.fotocheck.fc-reverso .fc-fila{font-size:6.5pt;margin-top:2.6mm}
+.fotocheck.fc-reverso .fc-fila span{display:inline-block;width:14mm;color:#333}
+.fotocheck.fc-reverso .fc-fila b{font-size:7pt}
+.fotocheck.fc-reverso .fc-emerg{margin-top:4mm;border:0.3mm solid #f5a300;padding:1.5mm;font-size:6.5pt;text-align:center;font-weight:700}
+.fotocheck.fc-reverso .fc-pie-verde{position:absolute;left:0;right:0;bottom:0;height:6mm;background:#018e64}
 #imprimir .hoja{display:flex;flex-wrap:wrap;gap:4mm}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
@@ -504,11 +514,27 @@ async function subirFoto(p, file) {
   delete fotoCache[path]; p.foto_path = path;
 }
 function htmlFotocheck(p, qrImg, foto) {
-  const prov = p.aportado_por && p.aportado_por !== 'CONSORCIO' ? `<div style="font-size:6.5pt;color:#555">${esc(p.aportado_por)}</div>` : '';
-  return `<div class="fotocheck"><div class="fc-top"><img src="data:image/png;base64,${LOGO}"><div>CONSORCIO COBRIZA<br>CORIS PAMPALCA</div></div>
+  // Diseño según el modelo FOTOCHECK (OCP-SGI-FOR01): anverso y reverso.
+  const f2 = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const emision = f2(new Date()), caduca = `31/12/${new Date().getFullYear()}`;
+  const empresa = !p.aportado_por || p.aportado_por === 'CONSORCIO' ? 'CONSORCIO COBRIZA CORIS PAMPALCA' : p.aportado_por;
+  const anverso = `<div class="fotocheck"><div class="fc-hd">UNIDAD MINERA COBRIZA</div>
+    <div class="fc-gs">Grupo<br>Sanguíneo<b>${esc(p.grupo_sanguineo || '—')}</b></div>
     ${foto ? `<img class="foto" src="${foto}">` : '<div class="foto">FOTO</div>'}
-    <b>${esc(p.apellidos_nombres)}</b><div class="fc-cargo">${esc(p.cargo)}</div><div>DNI ${esc(p.dni)}</div>${prov}
-    <img class="fc-qr" src="${qrImg}"><div class="fc-pie">${esc(p.codigo)} · UM Cobriza</div></div>`;
+    <div class="fc-dni">${esc(p.dni)}</div>
+    <div class="fc-band">${esc(p.apellidos_nombres)}</div>
+    <div class="fc-emp">${esc(empresa)}</div>
+    <img class="fc-qr" src="${qrImg}">
+    <div class="fc-sup">SUPERFICIE</div></div>`;
+  const reverso = `<div class="fotocheck fc-reverso"><div class="fc-ref">OCP-SGI-FOR01</div>
+    <div class="fc-unidad">UNIDAD MINERA COBRIZA</div>
+    <div class="fc-fila"><span>AREA:</span><b>${esc(p.area || 'INGENIERIA Y PROYECTOS')}</b></div>
+    <div class="fc-fila"><span>CARGO:</span><b>${esc(p.cargo)}</b></div>
+    <div class="fc-fila"><span>EMISIÓN:</span><b>${emision}</b></div>
+    <div class="fc-fila"><span>CADUCA:</span><b>${caduca}</b></div>
+    <div class="fc-emerg">CASO DE EMERGENCIA LLAMAR: 4333</div>
+    <div class="fc-pie-verde"></div></div>`;
+  return anverso + reverso;
 }
 function qrDe(p) { const qr = qrcode(0, 'M'); qr.addData(`${location.origin}${location.pathname}?qr=${p.qr_token}`); qr.make(); return qr.createDataURL(4, 2); }
 async function imprimirFotochecks(lista) {
@@ -614,12 +640,12 @@ function ir(v) {
 }
 
 /* ---------------- filtros dinámicos ---------------- */
-const FILTROS = [['estado', 'Estado'], ['funcion', 'Función'], ['aportado_por', 'Aportado por'], ['area', 'Área'], ['grupo_roster', 'Grupo'], ['cargo', 'Cargo'], ['turno_base', 'Turno base']];
+const FILTROS = [['estado', 'Estado'], ['categoria', 'Categoría'], ['aportado_por', 'Aportado por'], ['area', 'Área'], ['cargo', 'Cargo'], ['turno_base', 'Turno base']];
 function htmlFiltros(extra = '') {
   const opciones = campo => {
     if (campo === 'proyecto') return `<option value="">Todos</option>` + S.proyectos.filter(p => p.estado === 'ACTIVO').map(p => `<option value="${p.id}">${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join('');
     const vals = [...new Set(S.personal.map(p => p[campo]).filter(Boolean))].sort();
-    if (campo === 'estado') return `<option value="ACTIVO">ACTIVO</option><option value="PROCESO">PROCESO</option><option value="ACTIVO+PROCESO">ACTIVO + PROCESO</option><option value="BAJA">BAJA</option><option value="">TODOS</option>`;
+    if (campo === 'estado') return `<option value="ACTIVO">ACTIVO</option><option value="PROCESO">PROCESO</option><option value="BAJA">BAJA</option><option value="">TODOS</option>`;
     return `<option value="">Todos</option>` + vals.map(v => `<option>${esc(v)}</option>`).join('');
   };
   const filtros = variosProyectos() ? [FILTROS[0], ['proyecto', 'Proyecto'], ...FILTROS.slice(1)] : FILTROS;
@@ -635,9 +661,8 @@ function enlazarFiltros(cont, alCambiar) {
 function filtrar(lista, fecha) {
   const f = S.f, q = (f.q || '').trim().toUpperCase();
   return lista.filter(p => {
-    if (f.estado === 'ACTIVO+PROCESO') { if (!['ACTIVO', 'PROCESO'].includes(p.estado)) return false; }
-    else if (f.estado && p.estado !== f.estado) return false;
-    for (const c of ['funcion', 'aportado_por', 'area', 'grupo_roster', 'cargo', 'turno_base']) if (f[c] && p[c] !== f[c]) return false;
+    if (f.estado && p.estado !== f.estado) return false;
+    for (const c of ['categoria', 'aportado_por', 'area', 'cargo', 'turno_base']) if (f[c] && p[c] !== f[c]) return false;
     if (f.proyecto && fecha !== false) {   // fecha === false: el llamador filtra el proyecto por su cuenta
       const fp = typeof fecha === 'function' ? fecha(p) : proyDe(p.id, fecha || hoy());
       if (Array.isArray(fp) ? !fp.includes(Number(f.proyecto)) : fp !== Number(f.proyecto)) return false;
@@ -703,15 +728,21 @@ async function vTareo(t) {
     <div id="tCont"><div class="carga">Cargando…</div></div>`;
   $('#tFecha').onchange = e => { S.fechaTareo = e.target.value; vTareo(); };
   enlazarFiltros($('#view'), () => pintar());
-  const [ros, cier] = await Promise.all([traerRoster(fecha, fecha), sb.from('cierres').select('periodo').eq('periodo', fecha.slice(0, 8) + '01')]);
+  // Último tareo guardado de cada trabajador antes de esta fecha (hasta 31 días atrás).
+  const [ros, cier, previos] = await Promise.all([traerRoster(fecha, fecha), sb.from('cierres').select('periodo').eq('periodo', fecha.slice(0, 8) + '01'),
+    traerTodo(() => sb.from('tareo').select('personal_id,fecha,codigo').gte('fecha', addDias(fecha, -31)).lt('fecha', fecha).order('fecha'))]);
   if (!vigente(tk)) return;
   const cerrado = (cier.data || []).length > 0;
   const conProy = variosProyectos();
-  const estado = {};   // id -> {codigo, obs, guardado, prog, proy, proyG}
+  const ultimo = {};   // id -> código del día anterior con tareo (el más reciente gana)
+  previos.forEach(t => { ultimo[t.personal_id] = t.codigo; });
+  const estado = {};   // id -> {codigo, obs, guardado, prog, proy, proyG, sug}
   S.personal.forEach(p => { const r = ros[p.id + '|' + fecha];
     const proy = r?.proyecto_id || proyDe(p.id, fecha);
-    estado[p.id] = { prog: r?.codigo_programado || '', guardado: r?.codigo_tareo || '', codigo: r?.codigo_tareo || r?.codigo_programado || '', obs: '',
-      proy, proyG: r?.codigo_tareo ? proy : null }; });
+    // Prioridad: tareo guardado > tareo del día anterior (sugerido) > programado
+    const sug = !r?.codigo_tareo && ultimo[p.id] ? ultimo[p.id] : '';
+    estado[p.id] = { prog: r?.codigo_programado || '', guardado: r?.codigo_tareo || '', codigo: r?.codigo_tareo || sug || r?.codigo_programado || '', obs: '',
+      proy, proyG: r?.codigo_tareo ? proy : null, sug: !!sug && !r?.codigo_tareo }; });
   const marcados = new Set();
   const cambiado = e => e.codigo !== e.guardado || (e.guardado && conProy && e.proy !== e.proyG);
 
@@ -743,7 +774,7 @@ async function vTareo(t) {
         ${conProy ? `<td><select class="tPro" ${cerrado ? 'disabled' : ''}>${optsP(e.proy)}</select></td>` : ''}
         <td><select class="tCod" ${cerrado ? 'disabled' : ''}>${opts(e.codigo)}</select></td>
         <td><input class="tObs" value="${esc(e.obs)}" placeholder="Observación" ${cerrado ? 'disabled' : ''}></td>
-        <td>${e.guardado ? (cambio ? '<span class="chip naranja">Cambiado</span>' : '<span class="chip verde">Guardado</span>') : (e.codigo ? '<span class="chip naranja">Por guardar</span>' : '')}</td></tr>`;
+        <td>${e.guardado ? (cambio ? '<span class="chip naranja">Cambiado</span>' : '<span class="chip verde">Guardado</span>') : (e.codigo ? (e.sug ? '<span class="chip gris">Del día anterior</span>' : '<span class="chip naranja">Por guardar</span>') : '')}</td></tr>`;
     });
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
@@ -751,7 +782,8 @@ async function vTareo(t) {
         <div class="kpi verde"><b>${(cnt.A || 0) + (cnt.MD || 0)}</b><span>Asistencia día (A, MD)</span></div>
         <div class="kpi azul"><b>${cnt.An || 0}</b><span>Asistencia noche (An)</span></div>
         <div class="kpi"><b>${cnt.DL || 0}</b><span>Descanso libre (DL)</span></div>
-        <div class="kpi naranja"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0)}</b><span>Otros o sin código</span></div>
+        <div class="kpi naranja"><b>${lista.filter(p => !estado[p.id].codigo).length}</b><span>Sin código (vacío)</span></div>
+        <div class="kpi"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0) - lista.filter(p => !estado[p.id].codigo).length}</b><span>Otros códigos (AC, LQ…)</span></div>
         <div class="kpi ${pend ? 'rojo' : 'verde'}"><b>${pend}</b><span>Por guardar</span></div>
       </div>
       <div class="barra"><div class="sep"></div>
@@ -763,7 +795,7 @@ async function vTareo(t) {
       <div class="tabla-wrap"><table><thead><tr>${cerrado ? '<th></th>' : `<th><input type="checkbox" id="tChkTodos" ${lista.length && marcados.size === lista.length ? 'checked' : ''}></th>`}<th>N°</th><th>Trabajador</th><th>Cargo</th><th>Programado</th>${conProy ? '<th>Proyecto</th>' : ''}<th>Tareo real</th><th>Observación</th><th>Estado</th></tr></thead><tbody>${html || `<tr><td colspan="${nCol}" class="carga">Nadie con esos filtros.</td></tr>`}</tbody></table></div>`;
     $('#tCont').querySelectorAll('tr[data-id]').forEach(tr => {
       const id = Number(tr.dataset.id);
-      tr.querySelector('.tCod').onchange = e => { estado[id].codigo = e.target.value; pintar(); };
+      tr.querySelector('.tCod').onchange = e => { estado[id].codigo = e.target.value; estado[id].sug = false; pintar(); };
       const sp = tr.querySelector('.tPro'); if (sp) sp.onchange = e => { estado[id].proy = Number(e.target.value); pintar(); };
       tr.querySelector('.tObs').oninput = e => { estado[id].obs = e.target.value; };
       const chk = tr.querySelector('.tChk'); if (chk) chk.onchange = e => { e.target.checked ? marcados.add(id) : marcados.delete(id); pintar(); };
@@ -787,7 +819,7 @@ async function vTareo(t) {
     try {
       if (up.length) await upsertLotes('tareo', up, 'personal_id,fecha');
       if (del.length) { const { error } = await sb.from('tareo').delete().eq('fecha', fecha).in('personal_id', del); if (error) throw error; }
-      up.forEach(r => { estado[r.personal_id].guardado = r.codigo; estado[r.personal_id].proyG = r.proyecto_id; }); del.forEach(id => estado[id].guardado = '');
+      up.forEach(r => { estado[r.personal_id].guardado = r.codigo; estado[r.personal_id].proyG = r.proyecto_id; estado[r.personal_id].sug = false; }); del.forEach(id => estado[id].guardado = '');
       toast(`Tareo guardado: ${up.length} registros${del.length ? `, ${del.length} borrados` : ''}.`); pintar();
     } catch (e) { toast(errMsg(e), true); $('#tGuardar').disabled = false; }
   }
@@ -1098,7 +1130,7 @@ const CAMPOS = [
   ['dni', 'DNI', 'text', 1], ['apellidos_nombres', 'Apellidos y nombres', 'text', 1], ['cargo_id', 'Cargo', 'cargo', 1], ['aportado_por', 'Aportado por', 'APORTADO_POR', 1],
   ['estado', 'Estado', ['PROCESO', 'ACTIVO', 'BAJA'], 1], ['fecha_ingreso', 'Fecha de ingreso', 'date', 1], ['fecha_cese', 'Fecha de cese', 'date', 1],
   ['categoria', 'Categoría OCP', ['EMPLEADO', 'OBRERO'], 1], ['regimen', 'Régimen', 'REGIMEN', 1], ['turno_base', 'Turno base', ['DIA', 'NOCHE'], 0],
-  ['sexo', 'Sexo', ['HOMBRE', 'MUJER'], 0], ['procedencia', 'Procedencia (lugar)', 'PROCEDENCIA', 0], ['procedencia_ocp', 'Procedencia OCP', ['LOCAL', 'REGIONAL', 'NACIONAL', 'EXTRANJERO'], 0],
+  ['sexo', 'Sexo', ['HOMBRE', 'MUJER'], 0], ['grupo_sanguineo', 'Grupo sanguíneo', ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'], 0], ['procedencia', 'Procedencia (lugar)', 'PROCEDENCIA', 0], ['procedencia_ocp', 'Procedencia OCP', ['LOCAL', 'REGIONAL', 'NACIONAL', 'EXTRANJERO'], 0],
   ['celular', 'Celular', 'text', 0], ['correo', 'Correo', 'text', 0],
   ['cargo_emo', 'Cargo según EMO', 'text', 0], ['fecha_emo', 'Fecha de EMO (vence)', 'date', 0],
   ['sctr_pension', 'SCTR pensión', 'bool', 0], ['venc_sctr_pension', 'Vence SCTR pensión', 'date', 0], ['sctr_salud', 'SCTR salud', 'bool', 0], ['venc_sctr_salud', 'Vence SCTR salud', 'date', 0],
