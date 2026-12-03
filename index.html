@@ -907,13 +907,11 @@ async function vRoster(t) {
       ${htmlFiltros()}
       <div class="sep"></div>
       <button id="rSel">Seleccionar varios días</button>
-      ${esRes() ? '<button id="rGen" class="pri">Generador de ciclos</button>' : ''}
     </div>
     <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = programado (aún sin tareo) &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rMes').onchange = e => { S.mes = e.target.value; vRoster(); };
   enlazarFiltros($('#view'), () => pintar());
-  if (esRes()) $('#rGen').onclick = () => generadorCiclos(() => vRoster());
   const [ros, sal] = await Promise.all([traerRoster(desde, hasta), calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
   if (!vigente(tk)) return;
   const dias = []; for (let d = desde; d <= hasta; d = addDias(d, 1)) dias.push(d);
@@ -1046,51 +1044,6 @@ function popCelda(td, ros, repintar) {
       x.codigo = x.codigo_tareo || x.codigo_programado || ''; x.fuente = x.codigo_tareo ? 'TAREO' : 'PROGRAMADO';
       pop.remove(); repintar();
     } catch (er) { toast(errMsg(er), true); }
-  };
-}
-
-function generadorCiclos(alTerminar) {
-  const lista = filtrar(S.personal).filter(p => p.estado !== 'BAJA');
-  const h = hoy();
-  modal(`<h2>Generador de ciclos</h2>
-    <p style="color:var(--suave);margin-top:0">Llena la programación con un ciclo de trabajo y descanso. Solo toca la programación: el tareo real no cambia.</p>
-    <div class="form">
-      <div><label>Fecha de inicio</label><input type="date" id="gIni" value="${addDias(h, 1)}"></div>
-      <div><label>Hasta</label><input type="date" id="gFin" value="${addDias(h, 60)}"></div>
-      <div><label>Días de trabajo</label><input type="number" id="gT" value="14" min="1"></div>
-      <div><label>Días de descanso (DL)</label><input type="number" id="gD" value="7" min="0"></div>
-      <div><label>Turno</label><select id="gTurno"><option value="A">Día (A)</option><option value="An">Noche (An)</option><option value="ALT">Alternar día / noche cada ciclo</option></select></div>
-      <div><label>Empieza con</label><select id="gEmp"><option value="T">Trabajo</option><option value="D">Descanso</option></select></div>
-      <div><label>Días ya avanzados del primer tramo</label><input type="number" id="gOff" value="0" min="0"></div>
-      <div><label>Días de inducción al inicio (I)</label><input type="number" id="gInd" value="0" min="0"></div>
-      <div class="full"><label>Trabajadores (según los filtros actuales: ${lista.length})</label>
-        <div style="max-height:240px;overflow:auto;border:1px solid var(--borde);border-radius:6px;padding:6px">
-          <label class="chk"><input type="checkbox" id="gTodos"> <b>Marcar todos</b></label>
-          ${lista.map(p => `<label class="chk"><input type="checkbox" class="gP" value="${p.id}"> ${esc(p.apellidos_nombres)} · <small>${esc(p.cargo)}</small></label>`).join('')}
-        </div></div>
-    </div>
-    <div class="acciones"><button onclick="cerrarModal()">Cancelar</button><button class="pri" id="gOk">Generar programación</button></div>`);
-  $('#gTodos').onchange = e => document.querySelectorAll('.gP').forEach(x => x.checked = e.target.checked);
-  $('#gOk').onclick = async () => {
-    const ids = [...document.querySelectorAll('.gP:checked')].map(x => Number(x.value));
-    const ini = $('#gIni').value, fin = $('#gFin').value, T = Number($('#gT').value), D = Number($('#gD').value);
-    const turno = $('#gTurno').value, emp = $('#gEmp').value, off = Number($('#gOff').value), ind = Number($('#gInd').value);
-    if (!ids.length || !ini || !fin || fin < ini || T < 1) { toast('Revisa fechas, días y trabajadores.', true); return; }
-    const filas = [];
-    ids.forEach(id => {
-      let fase = emp, pos = off, ciclo = 0, d = ini, i = 0;
-      for (; d <= fin; d = addDias(d, 1), i++) {
-        if (i < ind) { filas.push({ personal_id: id, fecha: d, codigo: 'I' }); continue; }
-        const largo = fase === 'T' ? T : D;
-        if (largo === 0 || pos >= largo) { fase = fase === 'T' ? 'D' : 'T'; pos = 0; if (fase === 'T') ciclo++; }
-        const cod = fase === 'D' ? 'DL' : (turno === 'ALT' ? (ciclo % 2 ? 'An' : 'A') : turno);
-        filas.push({ personal_id: id, fecha: d, codigo: cod }); pos++;
-      }
-    });
-    if (!confirm(`Se escribirán ${filas.length} días de programación para ${ids.length} trabajadores (reemplaza lo programado en esas fechas). ¿Continuar?`)) return;
-    $('#gOk').disabled = true;
-    try { await upsertLotes('programacion', filas, 'personal_id,fecha'); toast('Programación generada.'); cerrarModal(); alTerminar(); }
-    catch (e) { toast(errMsg(e), true); $('#gOk').disabled = false; }
   };
 }
 
