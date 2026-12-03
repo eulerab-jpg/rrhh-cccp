@@ -635,7 +635,7 @@ async function qrPublico() {
   dias.forEach(d => { const m = d.fecha.slice(0, 7); (meses[m] = meses[m] || []).push(d); });
   const claves = Object.keys(meses).sort().reverse();
 
-  const bloquesMes = claves.map(clave => {
+  const bloquesMes = claves.map((clave, idx) => {
     const lista = meses[clave];
     const anio = +clave.slice(0, 4), mes = +clave.slice(5, 7);
     const ultimoDia = new Date(anio, mes, 0).getDate();
@@ -659,11 +659,11 @@ async function qrPublico() {
         celdas += `<div class="tq-d tq-vacio${esHoy}"><span class="tq-n">${dd}</span></div>`;
       }
     }
-    return `<div class="tq-card">
-      <div class="tq-sec">${esc(TQ_MESES[mes - 1] + ' ' + anio)} <span class="tq-mct">${lista.length} días</span></div>
-      <div class="tq-tiles">${tiles(conteo, desc)}</div>
+    return `<details class="tq-card tq-mes"${idx === 0 ? ' open' : ''}>
+      <summary class="tq-sum"><span class="tq-sec">${esc(TQ_MESES[mes - 1] + ' ' + anio)}</span><span class="tq-mct">${lista.length} días</span><span class="tq-flecha">▾</span></summary>
+      <div class="tq-tiles" style="margin-top:12px">${tiles(conteo, desc)}</div>
       <div class="tq-grid" style="margin-top:12px">${['D','L','M','M','J','V','S'].map(x => `<div class="tq-dow">${x}</div>`).join('')}${celdas}</div>
-    </div>`;
+    </details>`;
   }).join('');
 
   box.innerHTML = `
@@ -691,6 +691,12 @@ async function qrPublico() {
     .tq-n{font-size:12px;font-weight:700;opacity:.9}
     .tq-c{font-size:13px;font-weight:800}
     .tq-foot{text-align:center;color:#94a3b8;font-size:12px;margin:4px 0 16px}
+    .tq-sum{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+    .tq-sum::-webkit-details-marker{display:none}
+    .tq-sum .tq-sec{margin:0}
+    .tq-flecha{margin-left:auto;color:#1e7a4c;font-size:18px;transition:transform .2s}
+    details[open] > .tq-sum .tq-flecha{transform:rotate(180deg)}
+    details.tq-mes:not([open]) > .tq-sum{margin-bottom:0}
   </style>
   <div class="tq-wrap">
     <div class="tq-card">
