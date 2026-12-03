@@ -547,9 +547,7 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-pie-verde"></div></div>`;
   return anverso + reverso;
 }
-// Enlace del tareo en Apps Script (publicado). Cada QR lleva el token de su trabajador.
-const TAREO_QR_URL = 'https://script.google.com/macros/s/AKfycbywF5nxq71IAMwcv2WfDQS7SBxGUI1GG-7_AadXGNfj37KQppb4MtOWZA_LdSuhSpxq/exec';
-function qrDe(p) { const qr = qrcode(0, 'M'); qr.addData(`${TAREO_QR_URL}?qr=${p.qr_token}`); qr.make(); return qr.createDataURL(4, 2); }
+function qrDe(p) { const qr = qrcode(0, 'M'); qr.addData(`${location.origin}${location.pathname}?qr=${p.qr_token}`); qr.make(); return qr.createDataURL(4, 2); }
 async function imprimirFotochecks(lista) {
   if (!lista.length) { toast('No hay trabajadores para imprimir.', true); return; }
   await urlsFotos(lista);
@@ -603,14 +601,12 @@ async function iniciar() {
 
 async function qrPublico() {
   const qr = new URLSearchParams(location.search).get('qr'); if (!qr) return;
-  // Los QR ya impresos apuntan aquí: se redirigen al tareo en Apps Script
-  location.replace(`${TAREO_QR_URL}?qr=${encodeURIComponent(qr)}`); return;
-  const { data } = await sb.rpc('ficha_qr', { p_token: qr });
-  const f = data?.[0];
-  $('#qrPublico').innerHTML = f ? `<div class="panel" style="margin-top:16px"><h3>${esc(f.apellidos_nombres)}</h3>
-    <div>${esc(f.codigo)} · ${esc(f.cargo)}</div><div>Aportado por: ${esc(f.aportado_por)}</div>
-    <div style="margin-top:8px"><span class="chip ${f.vigente ? 'verde' : 'rojo'}">${f.vigente ? 'PERSONAL ACTIVO' : 'NO VIGENTE (' + esc(f.estado) + ')'}</span></div>
-    <p style="margin-top:8px">Ingresa para ver la ficha completa.</p></div>` : '<p>Código QR no válido.</p>';
+  const { data, error } = await sb.rpc('tareo_qr', { p_token: qr });
+  if (error) { $('#qrPublico').innerHTML = '<p>No se pudo cargar el tareo. Intente de nuevo.</p>'; return; }
+  if (!data || !data.length) { $('#qrPublico').innerHTML = '<p>No se encontró el tareo de este código QR.</p>'; return; }
+  const filas = data.map(r => `<tr><td>${esc(fmtF(r.fecha))}</td><td><b>${esc(r.codigo)}</b></td><td>${esc(r.descripcion || '')}</td></tr>`).join('');
+  $('#qrPublico').innerHTML = `<div class="panel" style="margin-top:16px"><h3>Mi tareo del mes</h3>
+    <table><thead><tr><th>Fecha</th><th>Código</th><th>Descripción</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
 
 async function cargarBase() {
