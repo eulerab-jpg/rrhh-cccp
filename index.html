@@ -47,6 +47,7 @@ main{padding:16px;max-width:1600px;margin:0 auto}
 .msel-q{width:100%;box-sizing:border-box;margin-bottom:6px}
 .msel-ops{max-height:260px;overflow:auto}
 .msel-op{display:flex;gap:6px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer}
+.msel-op[hidden]{display:none}
 .msel-pie{margin-top:6px;text-align:right}
 .panel{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:14px;margin-bottom:14px}
 .panel h3{margin:0 0 10px;font-size:15px}
@@ -693,9 +694,15 @@ function enlazarFiltros(cont, alCambiar) {
       if (abrir) ms.querySelector('.msel-q').focus();
     };
     pan.onclick = e => e.stopPropagation();
+    // Búsqueda flexible: ignora tildes y mayúsculas, no importa el orden de las palabras,
+    // y cada palabra escrita debe aparecer dentro de la opción ("piso ayud" encuentra "AYUDANTE DE PISO")
+    const sinTildes = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
     ms.querySelector('.msel-q').addEventListener('input', e => {
-      const q = e.target.value.trim().toUpperCase();
-      ms.querySelectorAll('.msel-op').forEach(op => op.hidden = !!q && !op.textContent.toUpperCase().includes(q));
+      const palabras = sinTildes(e.target.value).trim().split(/\s+/).filter(Boolean);
+      ms.querySelectorAll('.msel-op').forEach(op => {
+        const texto = sinTildes(op.textContent);
+        op.hidden = !palabras.every(w => texto.includes(w));
+      });
     });
     ms.querySelectorAll('.msel-op input').forEach(cb => cb.addEventListener('change', () => {
       S.f[c] = [...ms.querySelectorAll('.msel-op input:checked')].map(x => x.value);
