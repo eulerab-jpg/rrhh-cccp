@@ -1520,8 +1520,8 @@ async function vAjustes(t) {
     <div class="panel"><h3>Parámetros</h3><div class="form">
       ${Object.entries(S.cfg).map(([k, v]) => `<div><label>${esc(k)}</label><input data-cfg="${esc(k)}" value="${esc(v)}"></div>`).join('')}</div>
       <div class="acciones"><button class="pri" id="cfgG">Guardar parámetros</button></div></div>
-    <div class="panel"><h3>Respaldo</h3><p style="font-size:13px;color:var(--suave);margin-top:0">Descarga en CSV el personal, el tareo y la programación completos. Hazlo al cierre de cada mes y guárdalo en tu Drive.</p>
-      <button id="bResp">Descargar respaldo (3 archivos CSV)</button></div>`;
+    <div class="panel"><h3>Respaldo</h3><p style="font-size:13px;color:var(--suave);margin-top:0">Descarga un solo archivo Excel con todas las tablas del sistema, cada una en su hoja: personal, datos reservados, cargos, proyectos, asignaciones, tareo, programación, cierres, listas, parámetros, ajustes de saldo y usuarios. Hazlo al cierre de cada mes y guárdalo en tu Drive.</p>
+      <button id="bResp">Descargar respaldo completo (Excel)</button></div>`;
   $('#view').querySelectorAll('tr[data-u]').forEach(tr => tr.querySelector('.uG').onclick = async () => {
     const { error } = await sb.from('usuarios').update({ nombre: tr.querySelector('.uN').value || null, rol: tr.querySelector('.uR').value, activo: tr.querySelector('.uA').checked }).eq('id', tr.dataset.u);
     toast(error ? errMsg(error) : 'Usuario actualizado.', !!error);
@@ -1532,12 +1532,52 @@ async function vAjustes(t) {
     toast('Parámetros guardados.'); await cargarBase();
   };
   $('#bResp').onclick = async () => {
-    const csv = filas => { if (!filas.length) return ''; const k = Object.keys(filas[0]); return [k.join(','), ...filas.map(r => k.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'); };
-    const bajar = (nombre, txt) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); a.download = nombre; a.click(); };
-    const f = hoy();
-    bajar(`personal_${f}.csv`, csv(S.personal));
-    bajar(`tareo_${f}.csv`, csv(await traerTodo(() => sb.from('tareo').select('*').order('fecha'))));
-    bajar(`programacion_${f}.csv`, csv(await traerTodo(() => sb.from('programacion').select('*').order('fecha'))));
+    const b = $('#bResp'); b.disabled = true; b.textContent = 'Preparando respaldo…';
+    try {
+      // Una hoja por tabla. Cada hoja tiene encabezado, filtros y la primera fila fija.
+      const hojaDe = (wb, nombre, filas) => {
+        const ws = wb.addWorksheet(nombre.slice(0, 31));
+        if (!filas.length) { ws.addRow(['Sin registros']); return; }
+        const k = Object.keys(filas[0]);
+        ws.addRow(k);
+        const enc = ws.getRow(1); enc.font = { bold: true }; enc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F2EE' } };
+        filas.forEach(r => ws.addRow(k.map(c => r[c] ?? null)));
+        ws.views = [{ state: 'frozen', ySplit: 1 }];
+        ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: k.length } };
+        k.forEach((c, i) => { ws.getColumn(i + 1).width = Math.min(40, Math.max(12, c.length + 2)); });
+      };
+      const [priv, cargos, proy, asig, tar, prog, cier, listas, cfg, aju, usr] = await Promise.all([
+        traerTodo(() => sb.from('personal_privado').select('*').order('personal_id')),
+        traerTodo(() => sb.from('cargos').select('*').order('id')),
+        traerTodo(() => sb.from('proyectos').select('*').order('id')),
+        traerTodo(() => sb.from('asignaciones').select('*').order('id')),
+        traerTodo(() => sb.from('tareo').select('*').order('fecha').order('personal_id')),
+        traerTodo(() => sb.from('programacion').select('*').order('fecha').order('personal_id')),
+        traerTodo(() => sb.from('cierres').select('*').order('periodo')),
+        traerTodo(() => sb.from('listas').select('*').order('tipo')),
+        traerTodo(() => sb.from('config').select('*').order('clave')),
+        traerTodo(() => sb.from('ajustes_saldo').select('*').order('id')),
+        traerTodo(() => sb.from('usuarios').select('*').order('id'))]);
+      const wb = new ExcelJS.Workbook(); wb.creator = 'Roster y tareo CCCP'; wb.created = new Date();
+      hojaDe(wb, 'Personal', S.personal);
+      hojaDe(wb, 'Datos reservados', priv);
+      hojaDe(wb, 'Cargos', cargos);
+      hojaDe(wb, 'Proyectos', proy);
+      hojaDe(wb, 'Asignaciones', asig);
+      hojaDe(wb, 'Tareo', tar);
+      hojaDe(wb, 'Programacion', prog);
+      hojaDe(wb, 'Cierres', cier);
+      hojaDe(wb, 'Listas', listas);
+      hojaDe(wb, 'Parametros', cfg);
+      hojaDe(wb, 'Ajustes saldo', aju);
+      hojaDe(wb, 'Usuarios', usr);
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = `respaldo_CCCP_${hoy()}.xlsx`; a.click();
+      toast('Respaldo descargado.');
+    } catch (e) { toast(errMsg(e), true); }
+    finally { b.disabled = false; b.textContent = 'Descargar respaldo completo (Excel)'; }
   };
   // ---- proyectos ----
   const recargar = async msg => { toast(msg); await cargarBase(); vAjustes(); };
