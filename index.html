@@ -617,6 +617,7 @@ const VISTAS = [
   ['tareo', 'Tareo del día', () => puedeTarear()],
   ['roster', 'Roster mensual', () => true],
   ['panel', 'Panel y saldos', () => true],
+  ['liquid', 'Liquidación por proyecto', () => true],
   ['personal', 'Personal', () => true],
   ['exportar', 'Exportar OCP', () => puedeTarear()],
   ['solicitudes', 'Solicitudes', () => puedeTarear()],
@@ -635,7 +636,7 @@ function ir(v) {
   S.vista = v; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('act', b.dataset.v === v));
   document.getElementById('selBar')?.remove();
   $('#view').innerHTML = '<div class="carga">Cargando…</div>';
-  ({ tareo: vTareo, roster: vRoster, panel: vPanel, personal: vPersonal, exportar: vExportar, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
+  ({ tareo: vTareo, roster: vRoster, panel: vPanel, liquid: vLiquid, personal: vPersonal, exportar: vExportar, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
     .catch(e => { if (!vigente(t)) return; console.error(e); $('#view').innerHTML = `<div class="aviso">Error: ${esc(errMsg(e))}</div>`; });
 }
 
@@ -1029,6 +1030,52 @@ function generadorCiclos(alTerminar) {
 /* =========================================================
    VISTA: PANEL Y SALDOS
    ========================================================= */
+/* =========================================================
+   VISTA: LIQUIDACIÓN POR PROYECTO
+   Libres ganados = días trabajados en el proyecto × factor (0,5).
+   Exceso = libres ganados − libres gozados (si es positivo) → se paga como CONDICIÓN DE TRABAJO.
+   Por gozar = lo contrario (si el gozado supera lo ganado).
+   ========================================================= */
+async function vLiquid(t) {
+  const tk = t ?? ++NAV;
+  const fac = Number(S.cfg.factor_libre || 0.5);
+  const orden = S.proyectos.slice().sort((a, b) => (a.estado === 'ACTIVO' ? 0 : 1) - (b.estado === 'ACTIVO' ? 0 : 1) || a.codigo.localeCompare(b.codigo));
+  const pidSel = Number(S.liqProy || orden[0]?.id || 0);
+  $('#view').innerHTML = `<div class="barra">
+      <div><label>Proyecto</label><select id="lqP">${orden.map(x => `<option value="${x.id}" ${x.id === pidSel ? 'selected' : ''}>${esc(x.codigo)} · ${esc(x.nombre)} (${x.estado})</option>`).join('')}</select></div>
+    </div><div id="lqCont"><div class="carga">Calculando…</div></div>`;
+  $('#lqP').onchange = e => { S.liqProy = Number(e.target.value); vLiquid(); };
+  if (!pidSel) { $('#lqCont').innerHTML = '<div class="aviso">No hay proyectos registrados.</div>'; return; }
+  const [tar, general] = await Promise.all([
+    traerTodo(() => sb.from('tareo').select('personal_id,fecha,codigo').eq('proyecto_id', pidSel).order('fecha')),
+    calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
+  if (!vigente(tk)) return;
+  const R = {};
+  tar.forEach(r => { const c = S.codMap[r.codigo] || {};
+    const x = R[r.personal_id] ??= { trab: 0, gozados: 0, desde: r.fecha, hasta: r.fecha };
+    x.trab += Number(c.dia_trabajado || 0); if (c.es_libre) x.gozados++;
+    if (r.fecha < x.desde) x.desde = r.fecha; if (r.fecha > x.hasta) x.hasta = r.fecha; });
+  const filas = Object.entries(R).map(([id, x]) => {
+    const p = S.pMap[id]; const ganados = +(x.trab * fac).toFixed(2); const saldo = +(ganados - x.gozados).toFixed(2);
+    return { p, ...x, ganados, saldo, exceso: Math.max(0, saldo), porGozar: Math.max(0, -saldo), general: general[id]?.saldo ?? null };
+  }).filter(f => f.p).sort((a, b) => b.exceso - a.exceso || a.p.apellidos_nombres.localeCompare(b.p.apellidos_nombres));
+  const sum = k => +filas.reduce((s, f) => s + f[k], 0).toFixed(2);
+  const pr = S.proyectos.find(x => x.id === pidSel);
+  $('#lqCont').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${filas.length}</b><span>Trabajadores en el proyecto</span></div>
+      <div class="kpi"><b>${sum('trab')}</b><span>Días trabajados</span></div>
+      <div class="kpi verde"><b>${sum('exceso')}</b><span>Días a pagar como condición de trabajo</span></div>
+      <div class="kpi naranja"><b>${sum('porGozar')}</b><span>Días pendientes por gozar</span></div>
+    </div>
+    <p style="font-size:13px;color:var(--suave);margin:6px 0 10px">Proyecto ${esc(pr?.codigo || '')} · Libres ganados = días trabajados × ${fac}. El saldo general es el acumulado de todos los proyectos, desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')}.</p>
+    <div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Desde</th><th>Hasta</th><th class="num">Trabajados</th><th class="num">Libres ganados</th><th class="num">Libres gozados</th><th class="num">Saldo proyecto</th><th class="num">Condición de trabajo</th><th class="num">Por gozar</th><th class="num">Saldo general</th></tr></thead>
+    <tbody>${filas.map(f => `<tr><td><a href="#" data-ficha="${f.p.id}">${esc(f.p.apellidos_nombres)}</a></td><td>${esc(f.p.cargo)}</td><td>${fmtF(f.desde)}</td><td>${fmtF(f.hasta)}</td>
+      <td class="num">${f.trab}</td><td class="num">${f.ganados}</td><td class="num">${f.gozados}</td><td class="num"><b>${f.saldo}</b></td>
+      <td class="num">${f.exceso ? `<b>${f.exceso}</b>` : ''}</td><td class="num">${f.porGozar || ''}</td><td class="num">${f.general ?? ''}</td></tr>`).join('') || '<tr><td colspan="11" class="carga">Ningún trabajador tiene tareo en este proyecto.</td></tr>'}</tbody></table></div>`;
+  $('#lqCont').querySelectorAll('[data-ficha]').forEach(a => a.onclick = e => { e.preventDefault(); verFicha(Number(a.dataset.ficha)); });
+}
+
 async function vPanel(t) {
   const tk = t ?? ++NAV;
   const desde = S.saldoDesde || S.cfg.saldo_desde || '2026-10-01';
@@ -1169,7 +1216,17 @@ async function editarPersonal(id) {
         <div><label>Fecha de nacimiento</label><input id="prNac" type="date" value="${priv.fecha_nacimiento ?? ''}"></div>` : ''}
       ${admin ? '<div class="full"><label>Motivo / sustento de la solicitud</label><input id="prMot"></div>' : ''}
     </div>
-    <div class="acciones"><button onclick="cerrarModal()">Cancelar</button><button class="pri" id="bGuardarP">Guardar</button></div>`);
+    <div class="acciones">${id && esRes() ? '<button id="bEliminarP" style="margin-right:auto;color:#b00020;border-color:#b00020">Eliminar trabajador</button>' : ''}<button onclick="cerrarModal()">Cancelar</button><button class="pri" id="bGuardarP">Guardar</button></div>`);
+  if ($('#bEliminarP')) $('#bEliminarP').onclick = async () => {
+    const { count, error: eC } = await sb.from('tareo').select('personal_id', { count: 'exact', head: true }).eq('personal_id', id);
+    if (eC) { toast(errMsg(eC), true); return; }
+    if (count > 0) { toast(`No se puede eliminar: ${p.apellidos_nombres} tiene ${count} registros de tareo. Cámbialo a BAJA con su fecha de cese.`, true); return; }
+    if (!confirm(`Se eliminará definitivamente a ${p.apellidos_nombres} (${p.codigo}). No se puede deshacer. ¿Continuar?`)) return;
+    try {
+      const { error } = await sb.from('personal').delete().eq('id', id); if (error) throw error;
+      toast('Trabajador eliminado.'); cerrarModal(); await cargarBase(); ir(S.vista);
+    } catch (e) { toast(errMsg(e), true); }
+  };
   if ($('#fotoIn')) $('#fotoIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('#fotoPrev').innerHTML = '<div class="sinFoto" style="margin:0">Subiendo…</div>';
