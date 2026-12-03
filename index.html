@@ -40,6 +40,14 @@ nav button.act{border-bottom-color:var(--verde);color:var(--txt);font-weight:600
 main{padding:16px;max-width:1600px;margin:0 auto}
 .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
 .barra .sep{flex:1}
+.msel{position:relative;display:flex;flex-direction:column;min-width:170px}
+.msel-btn{text-align:left;padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:#fff;font:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.msel-pan{position:absolute;top:100%;left:0;z-index:50;margin-top:4px;background:#fff;border:1px solid var(--borde);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:240px;max-width:320px;padding:8px}
+.msel-pan[hidden]{display:none}
+.msel-q{width:100%;box-sizing:border-box;margin-bottom:6px}
+.msel-ops{max-height:260px;overflow:auto}
+.msel-op{display:flex;gap:6px;align-items:center;padding:3px 2px;font-size:13px;cursor:pointer}
+.msel-pie{margin-top:6px;text-align:right}
 .panel{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:14px;margin-bottom:14px}
 .panel h3{margin:0 0 10px;font-size:15px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -445,7 +453,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const S = { user: null, rol: null, nombre: '', cfg: {}, cod: [], codMap: {}, cargos: [], listas: {}, personal: [], pMap: {},
   proyectos: [], prMap: {}, principal: null, asig: [],
-  f: { estado: 'ACTIVO', proyecto: '', funcion: '', aportado_por: '', area: '', grupo_roster: '', cargo: '', turno_base: '', q: '', semaforo: '' },
+  f: { estado: 'ACTIVO', proyecto: '', funcion: '', categoria: [], aportado_por: [], area: [], grupo_roster: '', cargo: [], turno_base: [], q: '', semaforo: '' },
   vista: 'tareo', mes: null };
 
 /* ---------------- utilidades ---------------- */
@@ -650,20 +658,62 @@ function htmlFiltros(extra = '') {
     return `<option value="">Todos</option>` + vals.map(v => `<option>${esc(v)}</option>`).join('');
   };
   const filtros = variosProyectos() ? [FILTROS[0], ['proyecto', 'Proyecto'], ...FILTROS.slice(1)] : FILTROS;
-  return filtros.map(([c, t]) => `<div><label>${t}</label><select data-f="${c}">${opciones(c)}</select></div>`).join('') +
+  return filtros.map(([c, t]) => MULTI.includes(c)
+    ? htmlMulti(c, t, valoresDe(c))
+    : `<div><label>${t}</label><select data-f="${c}">${opciones(c)}</select></div>`).join('') +
     `<div><label>Buscar</label><input data-f="q" placeholder="Nombre o DNI" size="14"></div>` + extra;
+}
+// Filtros de selección múltiple: S.f[campo] guarda un arreglo de valores (vacío = todos)
+const MULTI = ['categoria', 'aportado_por', 'area', 'cargo', 'turno_base'];
+const valoresDe = campo => [...new Set(S.personal.map(p => p[campo]).filter(Boolean))].sort();
+function textoMulti(sel) { return sel.length ? (sel.length === 1 ? sel[0] : `${sel.length} seleccionados`) : 'Todos'; }
+function htmlMulti(c, t, vals) {
+  const sel = S.f[c] || [];
+  return `<div class="msel" data-ms="${c}"><label>${t}</label>
+    <button type="button" class="msel-btn">${esc(textoMulti(sel))}</button>
+    <div class="msel-pan" hidden>
+      <input class="msel-q" placeholder="Buscar…">
+      <div class="msel-ops">${vals.map(v => `<label class="msel-op"><input type="checkbox" value="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}</div>
+      <div class="msel-pie"><button type="button" class="msel-todos">Limpiar</button></div>
+    </div></div>`;
 }
 function enlazarFiltros(cont, alCambiar) {
   cont.querySelectorAll('[data-f]').forEach(el => {
     el.value = S.f[el.dataset.f] ?? '';
     el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => { S.f[el.dataset.f] = el.value; alCambiar(); });
   });
+  cont.querySelectorAll('.msel').forEach(ms => {
+    const c = ms.dataset.ms, btn = ms.querySelector('.msel-btn'), pan = ms.querySelector('.msel-pan');
+    const refrescar = () => { btn.textContent = textoMulti(S.f[c] || []); };
+    btn.onclick = e => {
+      e.stopPropagation();
+      const abrir = pan.hidden;
+      document.querySelectorAll('.msel-pan').forEach(p => p.hidden = true);
+      pan.hidden = !abrir;
+      if (abrir) ms.querySelector('.msel-q').focus();
+    };
+    pan.onclick = e => e.stopPropagation();
+    ms.querySelector('.msel-q').addEventListener('input', e => {
+      const q = e.target.value.trim().toUpperCase();
+      ms.querySelectorAll('.msel-op').forEach(op => op.hidden = !!q && !op.textContent.toUpperCase().includes(q));
+    });
+    ms.querySelectorAll('.msel-op input').forEach(cb => cb.addEventListener('change', () => {
+      S.f[c] = [...ms.querySelectorAll('.msel-op input:checked')].map(x => x.value);
+      refrescar(); alCambiar();
+    }));
+    ms.querySelector('.msel-todos').onclick = () => {
+      ms.querySelectorAll('.msel-op input').forEach(x => x.checked = false);
+      S.f[c] = []; refrescar(); alCambiar();
+    };
+  });
 }
+// Cierra los desplegables al hacer clic fuera de ellos
+document.addEventListener('click', () => document.querySelectorAll('.msel-pan').forEach(p => p.hidden = true));
 function filtrar(lista, fecha) {
   const f = S.f, q = (f.q || '').trim().toUpperCase();
   return lista.filter(p => {
     if (f.estado && p.estado !== f.estado) return false;
-    for (const c of ['categoria', 'aportado_por', 'area', 'cargo', 'turno_base']) if (f[c] && p[c] !== f[c]) return false;
+    for (const c of MULTI) if (f[c]?.length && !f[c].includes(p[c])) return false;
     if (f.proyecto && fecha !== false) {   // fecha === false: el llamador filtra el proyecto por su cuenta
       const fp = typeof fecha === 'function' ? fecha(p) : proyDe(p.id, fecha || hoy());
       if (Array.isArray(fp) ? !fp.includes(Number(f.proyecto)) : fp !== Number(f.proyecto)) return false;
