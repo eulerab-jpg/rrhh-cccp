@@ -126,7 +126,8 @@ button.cargando{opacity:.75;cursor:wait}
 .fotocheck.fc-reverso .fc-fila b{font-size:7pt}
 .fotocheck.fc-reverso .fc-emerg{margin-top:4mm;border:0.3mm solid #f5a300;padding:1.5mm;font-size:6.5pt;text-align:center;font-weight:700}
 .fotocheck.fc-reverso .fc-pie-verde{position:absolute;left:0;right:0;bottom:0;height:6mm;background:#018e64}
-#imprimir .hoja{display:flex;flex-wrap:wrap;gap:4mm}
+#imprimir .hoja{display:flex;flex-direction:column;gap:5mm}
+#imprimir .par{display:flex;gap:6mm;justify-content:center;align-items:flex-start;page-break-inside:avoid;break-inside:avoid}
 .mz{width:86mm;height:54mm;position:relative;overflow:hidden;background:#0d7a43;color:#fff;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #063d22;border-radius:2mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mz .mz-hd{position:absolute;left:0;right:0;top:0;height:14mm;background:#075a31;text-align:left;padding:2mm 3mm 0 24mm;box-sizing:border-box;border-bottom:0.3mm solid #fff}
 .mz .mz-emp{font-size:5.8pt;font-weight:700;letter-spacing:.2mm;margin-top:.6mm}
@@ -157,7 +158,7 @@ button.cargando{opacity:.75;cursor:wait}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
 header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
-@media print{body *{visibility:hidden}#imprimir,#imprimir *{visibility:visible}#imprimir{position:absolute;left:0;top:0}@page{margin:8mm}}
+@media print{body *{visibility:hidden}#imprimir,#imprimir *{visibility:visible}#imprimir{position:absolute;left:0;top:0}@page{size:A4;margin:8mm}}
 @media (max-width:700px){main{padding:10px}header .tit small{display:none}}
 </style>
 </head>
@@ -624,7 +625,7 @@ async function imprimirManejo(items) {
   if (!items.length) { toast('No hay autorizaciones para imprimir.', true); return; }
   await urlsFotos(items.map(x => x.p));
   const el = $('#imprimir'); el.style.display = 'block';
-  el.innerHTML = `<div class="hoja">${items.map(({ p, a }) => htmlFotocheckManejo(p, a)).join('')}</div>`;
+  el.innerHTML = `<div class="hoja">${items.map(({ p, a }) => `<div class="par">${htmlFotocheckManejo(p, a)}</div>`).join('')}</div>`;
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   window.print(); el.style.display = 'none';
 }
@@ -633,7 +634,7 @@ async function imprimirFotochecks(lista) {
   if (!lista.length) { toast('No hay trabajadores para imprimir.', true); return; }
   await urlsFotos(lista);
   const el = $('#imprimir'); el.style.display = 'block';
-  el.innerHTML = `<div class="hoja">${lista.map(p => htmlFotocheck(p, qrDe(p), fotoCache[p.foto_path])).join('')}</div>`;
+  el.innerHTML = `<div class="hoja">${lista.map(p => `<div class="par">${htmlFotocheck(p, qrDe(p), fotoCache[p.foto_path])}</div>`).join('')}</div>`;
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   window.print(); el.style.display = 'none';
 }
@@ -1036,7 +1037,7 @@ async function vTareo(t) {
         <div class="kpi"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0) - lista.filter(p => !estado[p.id].codigo).length}</b><span>Otros códigos (AC, LQ…)</span></div>
         <div class="kpi ${pend ? 'rojo' : 'verde'}"><b>${pend}</b><span>Por guardar</span></div>
       </div>
-      <div class="barra"><div class="sep"></div>
+      <div class="barra"><div class="sep"></div><button id="tExcel">Exportar presentes a Excel</button>
         ${cerrado ? '' : `<button id="tCopiar">Llenar vacíos con lo programado</button><button class="pri" id="tGuardar">Guardar tareo del ${fmtF(fecha)} (${dsem(fecha)})</button>`}
       </div>
       ${!cerrado && marcados.size ? `<div class="barra" style="background:#fff7e0;border:1px solid #f3dc9a;border-radius:8px;padding:8px 12px">
@@ -1050,6 +1051,7 @@ async function vTareo(t) {
       tr.querySelector('.tObs').oninput = e => { estado[id].obs = e.target.value; };
       const chk = tr.querySelector('.tChk'); if (chk) chk.onchange = e => { e.target.checked ? marcados.add(id) : marcados.delete(id); pintar(); };
     });
+    $('#tExcel').onclick = e => { const presentes = lista.filter(p => Number(S.codMap[estado[p.id].codigo]?.dia_trabajado) > 0); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); };
     if (!cerrado) {
       $('#tCopiar').onclick = () => { lista.forEach(p => { if (!estado[p.id].codigo && estado[p.id].prog) estado[p.id].codigo = estado[p.id].prog; }); pintar(); };
       $('#tGuardar').onclick = guardar;
@@ -1229,6 +1231,31 @@ function estadoAut(a) {
   if (a.caducidad < h) return 'VENCIDA';
   if (a.caducidad <= addDias(h, 30)) return 'POR VENCER';
   return 'VIGENTE';
+}
+
+/* ---------------- personal presente (tareo del día) a Excel ---------------- */
+async function exportarPresentesExcel(lista, fecha) {
+  if (!lista.length) { toast('No hay personal presente con código de asistencia.', true); return; }
+  try {
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Roster y tareo CCCP';
+    const ws = wb.addWorksheet('Presentes');
+    ws.addRow(['Personal presente · Consorcio Cobriza Coris Pampalca']).font = { bold: true, size: 13, color: { argb: 'FF018E64' } };
+    ws.addRow([`Fecha: ${fmtF(fecha)} (${dsem(fecha)}) · Total: ${lista.length}`]).font = { italic: true, color: { argb: 'FF555555' } };
+    ws.addRow([]);
+    estiloEncabezado(ws.addRow(['ITEM', 'DNI', 'APELLIDOS Y NOMBRES']));
+    lista.forEach((p, i) => {
+      const r = ws.addRow([i + 1, p.dni, p.apellidos_nombres]);
+      r.getCell(1).alignment = { horizontal: 'center' };
+      r.eachCell(c => { c.border = bordeXls(false); });
+    });
+    ws.getColumn(1).width = 8; ws.getColumn(2).width = 14; ws.getColumn(3).width = 42;
+    ws.views = [{ state: 'frozen', ySplit: 4 }];
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = `Presentes_${fecha}.xlsx`; a.click();
+    toast('Excel de personal presente descargado.');
+  } catch (e) { toast(errMsg(e), true); }
 }
 
 /* ---------------- exportar roster mensual a Excel ---------------- */
