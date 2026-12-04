@@ -1247,8 +1247,16 @@ async function exportarPresentesExcel(lista, fecha) {
     const ws = wb.addWorksheet('Presentes');
     ws.addRow(['Personal en guardia · Consorcio Cobriza Coris Pampalca']).font = { bold: true, size: 13, color: { argb: 'FF018E64' } };
     ws.addRow([`Fecha: ${fmtF(fecha)} (${dsem(fecha)})`]).font = { italic: true, color: { argb: 'FF555555' } };
-    [['Asistencia día', nDia], ['Asistencia noche', nNoc], ['Inducción', nInd], ['Total en guardia', lista.length]].forEach(([t, n]) => {
-      const r = ws.addRow(['', '', t, n]); r.font = { bold: true }; r.getCell(3).alignment = { horizontal: 'right' };
+    // filas de datos: 9 a 8 + lista.length (la cabecera queda en la fila 8)
+    const ini = 9, fin = 8 + lista.length, rango = col => `$${col}$${ini}:$${col}$${fin}`;
+    // resumen con fórmulas vivas sobre la columna CÓDIGO y la columna de nombres
+    const resumen = [
+      ['Asistencia día', `COUNTIF(${rango('D')},"Día")`, nDia],
+      ['Asistencia noche', `COUNTIF(${rango('D')},"Noche")`, nNoc],
+      ['Inducción', `COUNTIF(${rango('D')},"Inducción")`, nInd],
+      ['Total en guardia', `COUNTA(${rango('C')})`, lista.length]];
+    resumen.forEach(([t, f, n]) => {
+      const r = ws.addRow(['', '', t, { formula: f, result: n }]); r.font = { bold: true }; r.getCell(3).alignment = { horizontal: 'right' };
     });
     ws.addRow([]);
     const cabecera = ws.addRow(['ITEM', 'DNI', 'APELLIDOS Y NOMBRES', 'CÓDIGO']);
