@@ -1507,9 +1507,10 @@ async function vPanel(t) {
         <div class="kpi rojo"><b>${kp.r21}</b><span>Racha mayor a ${S.cfg.alerta_racha_roja || 21} días</span></div>
         <div class="kpi ${docs.length ? 'rojo' : 'verde'}"><b>${new Set(docs.map(x => x.p.id)).size}</b><span>Trabajadores con EMO/SCTR/Vida Ley por vencer (${S.cfg.alerta_venc_dias || 30} d)</span></div>
       </div>
-      <div class="panel"><h3>Saldo de libres (2 días trabajados = 1 libre) desde ${fmtF(desde)}</h3>
-        <div class="tabla-wrap"><table><thead><tr>${th('nombre', 'Trabajador')}${th('cargo', 'Cargo')}<th>Aportado</th><th>Hoy</th>${th('trab', 'Días trab.', 'num')}${th('noches', 'Noches', 'num')}
-        ${th('ganados', 'Libres ganados', 'num')}${th('gozados', 'Libres gozados', 'num')}<th class="num">Ajuste</th>${th('saldo', 'Saldo', 'num')}<th>Semáforo</th>${th('racha', 'Racha')}${th('prox', 'Próx. salida')}</tr></thead>
+      <div class="panel"><h3>Saldo de libres desde ${fmtF(desde)}</h3>
+        <p style="font-size:13px;color:var(--suave);margin:0 0 10px">Días trabajados: días con asistencia (A, AC, An, MD). Libres ganados = días trabajados ÷ 2. Libres gozados = días de descanso libre (DL). Saldo = ganados + ajuste − gozados. Días seguidos = días trabajados seguidos hasta el último tareo registrado.</p>
+        <div class="tabla-wrap"><table><thead><tr>${th('nombre', 'Trabajador')}${th('cargo', 'Cargo')}<th>Aportado</th><th>Hoy</th>${th('trab', 'Días trabajados', 'num')}${th('noches', 'Noches', 'num')}
+        ${th('ganados', 'Libres ganados', 'num')}${th('gozados', 'Libres gozados', 'num')}<th class="num">Ajuste</th>${th('saldo', 'Saldo', 'num')}<th>Semáforo</th>${th('racha', 'Días seguidos trabajando')}${th('prox', 'Próx. salida')}</tr></thead>
         <tbody>${filas}</tbody></table></div></div>
       <div class="panel"><h3>Cobertura programada · próximos 14 días (día / <span style="color:var(--azul)">noche</span>)</h3>
         <div class="tabla-wrap"><table><thead><tr><th>Grupo</th>${dias.map(d => `<th class="num">${dsem(d).slice(0, 2)} ${d.slice(8)}</th>`).join('')}</tr></thead><tbody>${cob}</tbody></table></div></div>
@@ -1669,7 +1670,11 @@ async function verFicha(id) {
           <tr><td>Ingreso</td><td>${fmtF(p.fecha_ingreso)}</td></tr><tr><td>Régimen</td><td>${esc(p.regimen)} · turno ${esc(p.turno_base)}</td></tr>
           <tr><td>Celular</td><td>${esc(p.celular)}</td></tr><tr><td>EMO</td><td>${fmtF(p.fecha_emo)}</td></tr>
           <tr><td>SCTR / Vida Ley</td><td>${fmtF(p.venc_sctr_salud)} / ${fmtF(p.venc_vida_ley)}</td></tr>
-          <tr><td>Saldo de libres</td><td>${sal ? `${sal.saldo} ${semaforo(sal.saldo)} · racha ${sal.racha} d · ${sal.noches} noches` : '—'}</td></tr>
+          <tr><td>Días trabajados</td><td>${sal ? `${sal.trab} días · ${sal.noches} noches` : '—'}</td></tr>
+          <tr><td>Libres ganados</td><td>${sal ? sal.ganados : '—'}</td></tr>
+          <tr><td>Libres gozados</td><td>${sal ? sal.gozados : '—'}</td></tr>
+          <tr><td>Saldo de libres</td><td>${sal ? `<b>${sal.saldo}</b> ${semaforo(sal.saldo)}` : '—'}</td></tr>
+          <tr><td>Días seguidos trabajando</td><td>${sal ? `${sal.racha} días` : '—'}</td></tr>
           ${variosProyectos() ? `<tr><td>Proyecto hoy</td><td>${chipProy(proyDe(id, hoy()))} ${esc(S.prMap[proyDe(id, hoy())]?.nombre || '')}</td></tr>` : ''}
         </table>
       </div>
