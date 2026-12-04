@@ -111,7 +111,7 @@ button.cargando{opacity:.75;cursor:wait}
 .fotocheck .fc-hd{font-size:8pt;font-weight:700;margin-top:2.5mm}
 .fotocheck .fc-logo{position:absolute;right:2mm;top:8.5mm;width:16mm;background:#fff}
 .fotocheck .fc-gs{position:absolute;left:3mm;top:13mm;font-size:5pt;line-height:1.1}
-.fotocheck .fc-gs b{display:block;font-size:9pt;margin:0;padding:0}
+.fotocheck .fc-gs b{display:block;font-size:15pt;font-weight:700;margin:.5mm 0 0;padding:0}
 .fotocheck .foto{width:24mm;height:29mm;margin-top:1.5mm;border:0.2mm solid #888;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:7pt;object-fit:cover}
 .fotocheck .fc-dni{font-size:9pt;font-weight:700;margin-top:.8mm}
 .fotocheck .fc-band{width:100%;background:#018e64;color:#fff;font-size:6.8pt;font-weight:700;padding:1mm 1.5mm;margin-top:1mm;line-height:1.15;box-sizing:border-box}
@@ -146,8 +146,9 @@ button.cargando{opacity:.75;cursor:wait}
 .mz .mz-rb .mz-val{font-size:7.5pt;font-weight:700;margin-top:0.8mm}
 .mz .mz-rf{position:absolute;left:6mm;bottom:3mm;font-size:6.5pt;font-weight:700}
 .mz .mz-ref{position:absolute;right:4mm;bottom:3mm;font-size:5pt;opacity:.9}
-.mz .mz-tipos{position:absolute;left:5mm;right:5mm;bottom:3mm;display:flex;gap:3mm}
-.mz .mz-tipo{flex:1;border:0.4mm solid #fff;font-size:6pt;font-weight:700;padding:1mm 1.5mm;display:flex;align-items:center;gap:1.5mm;border-radius:0.8mm}
+.mz .mz-tipos{position:absolute;left:28mm;right:4mm;bottom:3mm;display:flex;gap:1.5mm}
+.mz .mz-area-foto{position:absolute;left:3mm;width:22mm;top:41.5mm;text-align:center;font-size:5.8pt;font-weight:700;line-height:1.2;letter-spacing:.2mm}
+.mz .mz-tipo{flex:1;border:0.4mm solid #fff;font-size:5.5pt;font-weight:700;padding:1mm 1mm;display:flex;align-items:center;gap:1.5mm;border-radius:0.8mm}
 .mz .mz-tipo.on{background:#fff;color:#0d7a43}
 .mz .mz-chk{display:inline-block;width:3.2mm;height:3.2mm;border:0.3mm solid currentColor;text-align:center;line-height:3.2mm;font-size:5pt;flex:none}
 .mz .mz-rb span{display:block;font-size:5pt;letter-spacing:.2mm;margin-top:2.5mm}
@@ -593,9 +594,10 @@ function htmlFotocheckManejo(p, a) {
   const f = iso => iso ? fmtF(iso) : '—';
   const foto = fotoCache[p.foto_path];
   const vehiculo = esVehiculo(a.tipo_equipo);
-  const cab = `<div class="mz-hd"><img class="mz-logo" src="${LOGO_CCCP}"><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div><div class="mz-area">INGENIERÍA Y PROYECTOS</div></div>`;
+  const cab = `<div class="mz-hd"><img class="mz-logo" src="${LOGO_CCCP}"><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div></div>`;
   const anverso = `<div class="mz">${cab}
     ${foto ? `<img class="mz-foto" src="${foto}">` : '<div class="mz-foto">FOTO</div>'}
+    <div class="mz-area-foto">INGENIERÍA Y PROYECTOS</div>
     <div class="mz-datos">
       <div class="mz-two"><div><span>Nº LICENCIA</span><b>${esc(a.licencia || '—')}</b></div><div><span>CATEGORÍA</span><b>${esc(a.categoria_licencia || '—')}</b></div></div>
       <div><span>APELLIDOS Y NOMBRES</span><b>${esc(p.apellidos_nombres)}</b></div>
