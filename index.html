@@ -1502,33 +1502,43 @@ function asignarProyecto(lista) {
    VISTA: EXPORTAR F-PRO-15
    ========================================================= */
 /* =========================================================
-   VISTA: INGRESO / EGRESO (solo personal del roster)
-   Salidas = fecha de cese. Ingresos = fecha de ingreso.
-   Quien no aparece en estas listas continúa en el periodo.
+   VISTA: INGRESO / EGRESO (cambio de guardia, desde el roster)
+   Salida = primer día libre después de trabajar.
+   Ingreso = primer día de trabajo después de un libre.
    ========================================================= */
-async function vIngreso() {
+async function vIngreso(t) {
+  const tk = t ?? ++NAV;
   const h = hoy();
-  const desde = S.ieDesde || h.slice(0, 8) + '01';
-  const hasta = S.ieHasta || h;
-  const roster = S.personal.filter(p => p.grupo_roster);
-  const salidas = roster.filter(p => p.fecha_cese && p.fecha_cese >= desde && p.fecha_cese <= hasta)
-    .sort((a, b) => a.fecha_cese.localeCompare(b.fecha_cese));
-  const ingresos = roster.filter(p => p.fecha_ingreso && p.fecha_ingreso >= desde && p.fecha_ingreso <= hasta)
-    .sort((a, b) => a.fecha_ingreso.localeCompare(b.fecha_ingreso));
-  const tabla = (lista, campo) => lista.length
-    ? `<div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Grupo</th><th>Fecha</th></tr></thead><tbody>${lista.map(p =>
-        `<tr><td>${esc(p.apellidos_nombres)}</td><td>${esc(p.cargo || '')}</td><td>${esc(p.grupo_roster || '')}</td><td>${fmtF(p[campo])}</td></tr>`).join('')}</tbody></table></div>`
-    : '<p style="margin:0;color:var(--suave)">Sin registros en el periodo.</p>';
+  const desde = S.ieDesde || h;
+  const hasta = S.ieHasta || addDias(h, 14);
+  const ros = await traerRoster(addDias(desde, -1), hasta);
+  if (!vigente(tk)) return;
+  // true = trabaja, false = libre, null = sin código en el roster
+  const trabaja = (id, f) => { const r = ros[id + '|' + f]; const c = r && S.codMap[r.codigo]; return c ? Number(c.dia_trabajado) > 0 : null; };
+  const eventos = [];
+  S.personal.filter(p => p.grupo_roster && (p.estado === 'ACTIVO' || p.estado === 'PROCESO')).forEach(p => {
+    for (let d = desde; d <= hasta; d = addDias(d, 1)) {
+      const antes = trabaja(p.id, addDias(d, -1)), ahora = trabaja(p.id, d);
+      if (antes === null || ahora === null || antes === ahora) continue;
+      eventos.push({ p, fecha: d, tipo: antes ? 'salida' : 'ingreso' });
+    }
+  });
+  eventos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.p.apellidos_nombres.localeCompare(b.p.apellidos_nombres));
+  const filas = eventos.map(e => `<tr><td>${esc(e.p.apellidos_nombres)}</td><td>${esc(e.p.cargo || '')}</td><td>${esc(e.p.grupo_roster || '')}</td>
+    <td>${e.tipo === 'salida' ? fmtF(e.fecha) : ''}</td><td>${e.tipo === 'ingreso' ? fmtF(e.fecha) : ''}</td></tr>`).join('');
   $('#view').innerHTML = `
     <div class="barra">
       <div><label>Desde</label><input type="date" id="ieD" value="${desde}"></div>
       <div><label>Hasta</label><input type="date" id="ieH" value="${hasta}"></div>
+      <div style="align-self:end"><button id="ieImp" type="button">Imprimir lista</button></div>
     </div>
-    <div class="panel"><h3>Salidas (fecha de cese) · ${salidas.length}</h3>${tabla(salidas, 'fecha_cese')}</div>
-    <div class="panel"><h3>Ingresos (fecha de ingreso) · ${ingresos.length}</h3>${tabla(ingresos, 'fecha_ingreso')}</div>
-    <p style="font-size:12px;color:var(--suave)">Quien no aparece en estas listas continúa trabajando en el periodo.</p>`;
+    <div class="panel"><h3>Cambio de guardia · ${eventos.length} movimientos</h3>
+      ${eventos.length ? `<div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Grupo</th><th>Fecha de salida</th><th>Fecha de ingreso</th></tr></thead><tbody>${filas}</tbody></table></div>`
+        : '<p style="margin:0;color:var(--suave)">Sin salidas ni ingresos en el periodo.</p>'}
+    </div>`;
   $('#ieD').onchange = e => { S.ieDesde = e.target.value; vIngreso(); };
   $('#ieH').onchange = e => { S.ieHasta = e.target.value; vIngreso(); };
+  $('#ieImp').onclick = () => window.print();
 }
 
 async function vExportar(t) {
