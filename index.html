@@ -144,6 +144,13 @@ button.cargando{opacity:.75;cursor:wait}
 .mz .mz-rb .mz-val{font-size:7.5pt;font-weight:700;margin-top:0.8mm}
 .mz .mz-rf{position:absolute;left:6mm;bottom:3mm;font-size:6.5pt;font-weight:700}
 .mz .mz-ref{position:absolute;right:4mm;bottom:3mm;font-size:5pt;opacity:.9}
+.mz .mz-tipos{position:absolute;left:5mm;right:5mm;bottom:3mm;display:flex;gap:3mm}
+.mz .mz-tipo{flex:1;border:0.4mm solid #fff;font-size:6pt;font-weight:700;padding:1mm 1.5mm;display:flex;align-items:center;gap:1.5mm;border-radius:0.8mm}
+.mz .mz-tipo.on{background:#fff;color:#0d7a43}
+.mz .mz-chk{display:inline-block;width:3.2mm;height:3.2mm;border:0.3mm solid currentColor;text-align:center;line-height:3.2mm;font-size:5pt;flex:none}
+.mz .mz-rb span{display:block;font-size:5pt;letter-spacing:.2mm;margin-top:2.5mm}
+.mz .mz-rb span:first-child{margin-top:0}
+.mz .mz-rb .mz-val{font-size:8pt;font-weight:700;margin-top:0.6mm}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
 header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
@@ -503,7 +510,7 @@ async function conCarga(btn, fn, aviso = 'Cargando…') {
 }
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'hidden', err ? 6000 : 3000); }
 function modal(html) { $('#modalCont').innerHTML = html; $('#modal').classList.remove('hidden'); }
-function cerrarModal() { $('#modal').classList.add('hidden'); $('#modalCont').innerHTML = ''; }
+function cerrarModal() { autEditando = null; $('#modal').classList.add('hidden'); $('#modalCont').innerHTML = ''; }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
 function badge(c) { if (!c) return ''; const k = S.codMap[c]; return `<span class="badge" style="background:${k?.color || '#777'}">${esc(c)}</span>`; }
 function errMsg(e) { return e?.message || e?.error_description || String(e); }
@@ -579,22 +586,25 @@ function htmlFotocheck(p, qrImg, foto) {
 function htmlFotocheckManejo(p, a) {
   const f = iso => iso ? fmtF(iso) : '—';
   const foto = fotoCache[p.foto_path];
+  const vehiculo = esVehiculo(a.tipo_equipo);
   const cab = '<div class="mz-hd"><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div></div>';
   const anverso = `<div class="mz">${cab}
     ${foto ? `<img class="mz-foto" src="${foto}">` : '<div class="mz-foto">FOTO</div>'}
     <div class="mz-datos">
-      <div><span>Nº LICENCIA</span><b>${esc(a.licencia || '—')}</b></div>
+      <div class="mz-two"><div><span>Nº LICENCIA</span><b>${esc(a.licencia || '—')}</b></div><div><span>CATEGORÍA</span><b>${esc(a.categoria_licencia || '—')}</b></div></div>
       <div><span>APELLIDOS Y NOMBRES</span><b>${esc(p.apellidos_nombres)}</b></div>
-      <div><span>DNI Nº</span><b>${esc(p.dni)}</b></div>
-      <div><span>CATEGORÍA</span><b>${esc(a.categoria_licencia || '—')}</b></div>
+      <div class="mz-two"><div><span>DNI Nº</span><b>${esc(p.dni)}</b></div><div><span>EQUIPO</span><b>${esc(a.tipo_equipo)}</b></div></div>
       <div class="mz-two"><div><span>EXPEDICIÓN</span><b>${f(a.expedicion)}</b></div><div><span>CADUCA</span><b>${f(a.caducidad)}</b></div></div>
     </div>
-    <img class="mz-logo" src="data:image/png;base64,${LOGO}">
+    <div class="mz-tipos">
+      <div class="mz-tipo ${vehiculo ? 'on' : ''}"><span class="mz-chk">${vehiculo ? '✔' : ''}</span>VEHÍCULOS</div>
+      <div class="mz-tipo ${!vehiculo ? 'on' : ''}"><span class="mz-chk">${!vehiculo ? '✔' : ''}</span>EQUIPOS PESADOS</div>
+    </div>
   </div>`;
   const reverso = `<div class="mz">${cab}
     <div class="mz-rb">
-      <span>VEHÍCULOS</span>
-      <ul><li>${esc(a.tipo_equipo)}</li></ul>
+      <span>TIPO DE AUTORIZACIÓN</span><div class="mz-val">${vehiculo ? 'VEHÍCULOS' : 'EQUIPOS PESADOS'}</div>
+      <span>EQUIPO AUTORIZADO</span><div class="mz-val">${esc(a.tipo_equipo)}</div>
       <span>RESTRICCIONES</span><div class="mz-val">${esc(a.restricciones || '—')}</div>
     </div>
     <div class="mz-rf">FICHA: ${esc(p.codigo)}</div>
@@ -1202,7 +1212,10 @@ async function vRoster(t) {
 }
 
 /* ---------------- autorizaciones de manejo ---------------- */
-const AUT_EQUIPOS = ['VOLQUETE', 'EXCAVADORA', 'CARGADOR FRONTAL', 'RETROEXCAVADORA', 'TRACTOR SOBRE ORUGAS', 'MOTONIVELADORA', 'RODILLO COMPACTADOR', 'CAMIÓN CISTERNA', 'CAMIÓN GRÚA', 'CAMIONETA'];
+const AUT_EQUIPOS = ['CAMIONETA', 'MINIBUS', 'CISTERNA DE AGUA', 'CISTERNA DE COMBUSTIBLE', 'VOLQUETE', 'EXCAVADORA', 'CARGADOR FRONTAL', 'RETROEXCAVADORA', 'TRACTOR SOBRE ORUGAS', 'MOTONIVELADORA', 'RODILLO COMPACTADOR', 'CAMIÓN GRÚA'];
+// Vehículos: camioneta, minibus y cisternas (agua o combustible). El resto de equipos son equipos pesados.
+function esVehiculo(t) { return /CAMIONETA|MINIBUS|CISTERNA/.test(String(t || '').toUpperCase()); }
+let autEditando = null; // id de la autorización que se está editando en la ficha
 function estadoAut(a) {
   const h = hoy();
   if (a.caducidad < h) return 'VENCIDA';
@@ -1300,16 +1313,16 @@ async function exportarRosterExcel(X) {
     [28, 40, 14, 9, 9, 12].forEach((w, i) => wc.getColumn(i + 1).width = w);
 
     const wa = wb.addWorksheet('Autorizaciones de manejo');
-    estiloEncabezado(wa.addRow(['Trabajador', 'Código', 'DNI', 'Cargo', 'Aportado por', 'Equipo', 'Nº licencia', 'Categoría', 'Restricciones', 'Expedición', 'Caducidad', 'Estado', 'Observación']));
+    estiloEncabezado(wa.addRow(['Trabajador', 'Código', 'DNI', 'Cargo', 'Aportado por', 'Equipo', 'Clasificación', 'Nº licencia', 'Categoría', 'Restricciones', 'Expedición', 'Caducidad', 'Estado', 'Observación']));
     S.auto.map(a => ({ a, p: S.pMap[a.personal_id] })).filter(x => x.p)
       .sort((x, y) => x.p.apellidos_nombres.localeCompare(y.p.apellidos_nombres) || x.a.caducidad.localeCompare(y.a.caducidad))
-      .forEach(({ a, p }) => wa.addRow([p.apellidos_nombres, p.codigo, p.dni, p.cargo, p.aportado_por, a.tipo_equipo,
+      .forEach(({ a, p }) => wa.addRow([p.apellidos_nombres, p.codigo, p.dni, p.cargo, p.aportado_por, a.tipo_equipo, esVehiculo(a.tipo_equipo) ? 'Vehículo' : 'Equipo pesado',
         a.licencia || '', a.categoria_licencia || '', a.restricciones || '',
         new Date(a.expedicion + 'T12:00:00'), new Date(a.caducidad + 'T12:00:00'), estadoAut(a), a.observacion || '']));
-    wa.getColumn(10).numFmt = 'dd/mm/yyyy'; wa.getColumn(11).numFmt = 'dd/mm/yyyy';
-    [36, 12, 12, 26, 30, 22, 14, 11, 24, 13, 13, 13, 30].forEach((w, i) => wa.getColumn(i + 1).width = w);
+    wa.getColumn(11).numFmt = 'dd/mm/yyyy'; wa.getColumn(12).numFmt = 'dd/mm/yyyy';
+    [36, 12, 12, 26, 30, 22, 16, 14, 11, 24, 13, 13, 13, 30].forEach((w, i) => wa.getColumn(i + 1).width = w);
     wa.views = [{ state: 'frozen', ySplit: 1 }];
-    wa.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 13 } };
+    wa.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 14 } };
 
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement('a');
@@ -1605,6 +1618,7 @@ async function verFicha(id) {
   const foto = await urlFoto(p);
   const asigs = S.asig.filter(a => a.personal_id === id).sort((a, b) => b.desde.localeCompare(a.desde));
   const autos = S.auto.filter(a => a.personal_id === id).sort((a, b) => a.tipo_equipo.localeCompare(b.tipo_equipo) || b.caducidad.localeCompare(a.caducidad));
+  const ed = autEditando ? S.auto.find(x => x.id === autEditando && x.personal_id === id) : null;
   const desde = addDias(hoy(), -44);
   const [{ data: tar }, { data: aju }] = await Promise.all([
     sb.from('v_roster').select('fecha,codigo,fuente').eq('personal_id', id).gte('fecha', desde).lte('fecha', addDias(hoy(), 30)).order('fecha'),
@@ -1643,14 +1657,16 @@ async function verFicha(id) {
     ${autos.length ? `<table><thead><tr><th>Equipo</th><th>Nº licencia</th><th>Cat.</th><th>Expedición</th><th>Caducidad</th><th>Estado</th><th>Restricciones</th><th>Observación</th><th></th></tr></thead><tbody>${autos.map(a => {
       const est = estadoAut(a), col = est === 'VIGENTE' ? 'verde' : est === 'POR VENCER' ? 'gris' : 'rojo';
       return `<tr><td><b>${esc(a.tipo_equipo)}</b></td><td>${esc(a.licencia || '')}</td><td>${esc(a.categoria_licencia || '')}</td><td>${fmtF(a.expedicion)}</td><td>${fmtF(a.caducidad)}</td><td><span class="chip ${col}">${est}</span></td><td>${esc(a.restricciones || '')}</td><td>${esc(a.observacion || '')}</td>
-        <td style="white-space:nowrap"><button data-pman="${a.id}">Imprimir</button> ${puedeTarear() ? `<button class="peligro" data-qaut="${a.id}">Quitar</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`
+        <td style="white-space:nowrap"><button data-pman="${a.id}">Imprimir</button> ${puedeTarear() ? `<button data-eauto="${a.id}">Editar</button> <button class="peligro" data-qaut="${a.id}">Quitar</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`
       : '<div style="color:var(--suave)">Sin autorizaciones de manejo registradas.</div>'}
-    ${puedeTarear() ? `<div class="barra" style="margin-top:8px"><div><label>Equipo</label><input id="autT" list="autEq" style="min-width:200px" placeholder="Ej: VOLQUETE"><datalist id="autEq">${AUT_EQUIPOS.map(e => `<option value="${e}">`).join('')}</datalist></div>
-        <div><label>Nº licencia</label><input id="autL" style="width:120px" placeholder="Ej: P41473423"></div>
-        <div><label>Categoría</label><input id="autK" style="width:80px" placeholder="Ej: AIIB"></div>
-        <div><label>Expedición</label><input type="date" id="autE"></div><div><label>Caducidad</label><input type="date" id="autC"></div>
-        <div style="flex:1"><label>Restricciones</label><input id="autR" style="width:100%" placeholder="Ej: USO DE LENTES"></div>
-        <div style="flex:1"><label>Observación</label><input id="autO" style="width:100%" placeholder="Ej: N° de certificado"></div><button id="autOk">Agregar autorización</button></div>` : ''}
+    ${puedeTarear() ? `<div style="margin-top:6px;font-size:12px;color:var(--suave)">${ed ? 'Editando autorización de ' + esc(ed.tipo_equipo) + '.' : 'Agrega una autorización por equipo. Un trabajador puede tener varias.'}</div>
+      <div class="barra" style="margin-top:6px"><div><label>Equipo</label><input id="autT" list="autEq" style="min-width:200px" placeholder="Ej: CAMIONETA" value="${esc(ed?.tipo_equipo || '')}"><datalist id="autEq">${AUT_EQUIPOS.map(e => `<option value="${e}">`).join('')}</datalist></div>
+        <div><label>Nº licencia</label><input id="autL" style="width:120px" placeholder="Ej: P41473423" value="${esc(ed?.licencia || '')}"></div>
+        <div><label>Categoría</label><input id="autK" style="width:80px" placeholder="Ej: AIIB" value="${esc(ed?.categoria_licencia || '')}"></div>
+        <div><label>Expedición</label><input type="date" id="autE" value="${ed?.expedicion || ''}"></div><div><label>Caducidad</label><input type="date" id="autC" value="${ed?.caducidad || ''}"></div>
+        <div style="flex:1"><label>Restricciones</label><input id="autR" style="width:100%" placeholder="Ej: USO DE LENTES" value="${esc(ed?.restricciones || '')}"></div>
+        <div style="flex:1"><label>Observación</label><input id="autO" style="width:100%" placeholder="Ej: N° de certificado" value="${esc(ed?.observacion || '')}"></div>
+        <button id="autOk">${ed ? 'Guardar cambios' : 'Agregar autorización'}</button>${ed ? ' <button id="autCancel">Cancelar</button>' : ''}</div>` : ''}
     <h3 style="font-size:14px;margin:14px 0 6px">Últimos 45 días y próximos 30</h3>
     <div style="display:flex;flex-wrap:wrap;gap:2px">${(tar || []).map(r => `<span title="${fmtF(r.fecha)}" style="opacity:${r.fuente === 'PROGRAMADO' ? .45 : 1}">${badge(r.codigo)}</span>`).join('')}</div>
     ${puedeTarear() ? `<h3 style="font-size:14px;margin:14px 0 6px">Ajustes de saldo (días ya pagados)</h3>
@@ -1690,10 +1706,17 @@ async function verFicha(id) {
     const licencia = $('#autL').value.trim().toUpperCase() || null, categoria_licencia = $('#autK').value.trim().toUpperCase() || null, restricciones = $('#autR').value.trim().toUpperCase() || null;
     if (!tipo_equipo || !expedicion || !caducidad) { toast('Indica equipo, fecha de expedición y fecha de caducidad.', true); return; }
     if (caducidad < expedicion) { toast('La caducidad no puede ser anterior a la expedición.', true); return; }
-    const { error } = await sb.from('autorizaciones_manejo').insert({ personal_id: id, tipo_equipo, expedicion, caducidad, observacion, licencia, categoria_licencia, restricciones });
+    const datos = { tipo_equipo, expedicion, caducidad, observacion, licencia, categoria_licencia, restricciones };
+    const era = autEditando;
+    const { error } = era
+      ? await sb.from('autorizaciones_manejo').update(datos).eq('id', era)
+      : await sb.from('autorizaciones_manejo').insert({ personal_id: id, ...datos });
     if (error) { toast(errMsg(error), true); return; }
-    toast('Autorización registrada.'); await cargarBase(); verFicha(id);
+    autEditando = null;
+    toast(era ? 'Autorización actualizada.' : 'Autorización registrada.'); await cargarBase(); verFicha(id);
   }, 'Guardando autorización…');
+  document.querySelectorAll('[data-eauto]').forEach(b => b.onclick = () => conCarga(b, () => { autEditando = Number(b.dataset.eauto); return verFicha(id); }, 'Cargando autorización…'));
+  if ($('#autCancel')) $('#autCancel').onclick = () => { autEditando = null; verFicha(id); };
   document.querySelectorAll('[data-qaut]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Quitar esta autorización de manejo?')) return;
     const { error } = await sb.from('autorizaciones_manejo').delete().eq('id', Number(b.dataset.qaut));
