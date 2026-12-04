@@ -125,6 +125,23 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 .fotocheck.fc-reverso .fc-emerg{margin-top:4mm;border:0.3mm solid #f5a300;padding:1.5mm;font-size:6.5pt;text-align:center;font-weight:700}
 .fotocheck.fc-reverso .fc-pie-verde{position:absolute;left:0;right:0;bottom:0;height:6mm;background:#018e64}
 #imprimir .hoja{display:flex;flex-wrap:wrap;gap:4mm}
+.mz{width:86mm;height:54mm;position:relative;overflow:hidden;background:#4fc23a;color:#000;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #222;border-radius:2mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mz .mz-ver{position:absolute;left:1.5mm;top:3mm;bottom:3mm;writing-mode:vertical-rl;transform:rotate(180deg);font-size:5.5pt;font-weight:700;line-height:1.1}
+.mz .mz-num{position:absolute;left:44mm;top:3mm;font-size:5.5pt;font-weight:700}
+.mz .mz-foto{position:absolute;left:12mm;top:6mm;width:20mm;height:25mm;object-fit:cover;border:0.2mm solid #333;background:#fff;color:#888;font-size:6pt;display:flex;align-items:center;justify-content:center}
+.mz .mz-datos{position:absolute;left:35mm;top:12mm;width:40mm;font-size:6pt;line-height:1.45}
+.mz .mz-datos span{display:inline-block;width:19mm}
+.mz .mz-datos b{font-size:6.5pt}
+.mz .mz-fechas{margin-top:1.5mm}
+.mz .mz-qr{position:absolute;left:7mm;bottom:2mm;width:14mm;background:#fff}
+.mz .mz-logo{position:absolute;left:2mm;bottom:2mm;width:8mm}
+.mz .mz-tit{position:absolute;right:1.5mm;top:3mm;bottom:3mm;width:7mm;writing-mode:vertical-rl;font-size:7pt;font-weight:700;border-left:0.3mm solid #000;padding-left:1mm;text-align:center}
+.mz .mz-cat{position:absolute;right:10mm;bottom:2mm;font-size:9pt;font-weight:700}
+.mz.mz-rev{padding:3mm 4mm}
+.mz.mz-rev .mz-rt{font-size:6.5pt;font-weight:700;margin-top:2mm}
+.mz.mz-rev ul{margin:0.5mm 0 0 4mm;padding:0;font-size:7pt;font-weight:700}
+.mz.mz-rev .mz-rf{position:absolute;left:4mm;right:4mm;bottom:5mm;font-size:6.5pt;font-weight:700}
+.mz.mz-rev .mz-ref{position:absolute;right:3mm;bottom:1.5mm;font-size:5pt}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
 header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
@@ -455,7 +472,7 @@ const VERSION = 'v1.1 · dic-2026';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const S = { user: null, rol: null, nombre: '', cfg: {}, cod: [], codMap: {}, cargos: [], listas: {}, personal: [], pMap: {},
-  proyectos: [], prMap: {}, principal: null, asig: [],
+  proyectos: [], prMap: {}, principal: null, asig: [], auto: [],
   f: { estado: 'ACT+PROC', proyecto: '', funcion: '', categoria: [], aportado_por: [], area: [], grupo_roster: '', cargo: [], turno_base: [], q: '', semaforo: '' },
   vista: 'tareo', mes: null };
 
@@ -543,9 +560,47 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-fila"><span>CARGO:</span><b>${esc(p.cargo)}</b></div>
     <div class="fc-fila"><span>EMISIÓN:</span><b>${emision}</b></div>
     <div class="fc-fila"><span>CADUCA:</span><b>${caduca}</b></div>
+    <div class="fc-fila"><span>MANEJO:</span><b>${(() => { const v = S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(x => x.tipo_equipo); return v.length ? esc(v.join(' · ')) : '—'; })()}</b></div>
     <div class="fc-emerg">CASO DE EMERGENCIA LLAMAR: 4333</div>
     <div class="fc-pie-verde"></div></div>`;
   return anverso + reverso;
+}
+// Fotocheck de AUTORIZACIÓN DE MANEJO: una tarjeta por cada autorización (equipo), según el modelo del cliente.
+function htmlFotocheckManejo(p, a, qrImg, foto) {
+  const vig = S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(x => x.tipo_equipo);
+  const anverso = `<div class="mz">
+    <div class="mz-ver">${esc(p.area || 'INGENIERIA Y PROYECTOS')}</div>
+    <div class="mz-num">${esc(p.dni)}</div>
+    ${foto ? `<img class="mz-foto" src="${foto}">` : '<div class="mz-foto">FOTO</div>'}
+    <div class="mz-datos">
+      <div><span>Nº LICENCIA:</span><b>${esc(a.licencia || '—')}</b></div>
+      <div><span>APELLIDOS Y NOMBRES:</span><b>${esc(p.apellidos_nombres)}</b></div>
+      <div><span>DNI Nº:</span><b>${esc(p.dni)}</b></div>
+      <div class="mz-fechas"><span>EXPEDICIÓN:</span><b>${fmtF(a.expedicion)}</b></div>
+      <div><span>CADUCA:</span><b>${fmtF(a.caducidad)}</b></div>
+    </div>
+    <img class="mz-qr" src="${qrImg}">
+    <img class="mz-logo" src="data:image/png;base64,${LOGO}">
+    <div class="mz-tit">AUTORIZACIÓN DE MANEJO</div>
+    <div class="mz-cat">${esc(a.categoria_licencia || '')}</div>
+  </div>`;
+  const reverso = `<div class="mz mz-rev">
+    <div class="mz-rt">VEHÍCULOS:</div>
+    <ul>${vig.length ? vig.map(v => `<li>${esc(v)}</li>`).join('') : '<li>—</li>'}</ul>
+    <div class="mz-rt">RESTRICCIONES:</div>
+    <div style="font-size:7pt;font-weight:700;margin-top:0.5mm">${esc(a.restricciones || '—')}</div>
+    <div class="mz-rf">FICHA: ${esc(p.codigo)}</div>
+    <div class="mz-ref">OCP-SGI-FOR11</div>
+  </div>`;
+  return anverso + reverso;
+}
+async function imprimirManejo(items) {
+  if (!items.length) { toast('No hay autorizaciones para imprimir.', true); return; }
+  await urlsFotos(items.map(x => x.p));
+  const el = $('#imprimir'); el.style.display = 'block';
+  el.innerHTML = `<div class="hoja">${items.map(({ p, a }) => htmlFotocheckManejo(p, a, qrDe(p), fotoCache[p.foto_path])).join('')}</div>`;
+  await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  window.print(); el.style.display = 'none';
 }
 function qrDe(p) { const qr = qrcode(0, 'M'); qr.addData(`${location.origin}${location.pathname}?qr=${p.qr_token}`); qr.make(); return qr.createDataURL(4, 2); }
 async function imprimirFotochecks(lista) {
@@ -709,13 +764,14 @@ async function qrPublico() {
 }
 
 async function cargarBase() {
-  const [cfg, cod, car, lis, per, pry, asg] = await Promise.all([
+  const [cfg, cod, car, lis, per, pry, asg, aut] = await Promise.all([
     sb.from('config').select('*'), sb.from('codigos').select('*').order('orden'), sb.from('cargos').select('*').order('orden'),
     sb.from('listas').select('*').order('orden'), traerTodo(() => sb.from('v_personal').select('*').order('orden_grupo').order('orden_cargo').order('apellidos_nombres')),
-    sb.from('proyectos').select('*').order('es_principal', { ascending: false }).order('codigo'), sb.from('asignaciones').select('*').order('desde')]);
-  for (const r of [cfg, cod, car, lis, pry, asg]) if (r.error) throw r.error;
+    sb.from('proyectos').select('*').order('es_principal', { ascending: false }).order('codigo'), sb.from('asignaciones').select('*').order('desde'),
+    sb.from('autorizaciones_manejo').select('*').order('expedicion')]);
+  for (const r of [cfg, cod, car, lis, pry, asg, aut]) if (r.error) throw r.error;
   S.proyectos = pry.data; S.prMap = Object.fromEntries(pry.data.map(p => [p.id, p]));
-  S.principal = pry.data.find(p => p.es_principal)?.id ?? pry.data[0]?.id ?? null; S.asig = asg.data;
+  S.principal = pry.data.find(p => p.es_principal)?.id ?? pry.data[0]?.id ?? null; S.asig = asg.data; S.auto = aut.data;
   S.cfg = Object.fromEntries(cfg.data.map(r => [r.clave, r.valor]));
   S.cod = cod.data.filter(c => c.activo); S.codMap = Object.fromEntries(cod.data.map(c => [c.codigo, c]));
   S.cargos = car.data; S.listas = {};
@@ -1007,10 +1063,12 @@ async function vRoster(t) {
       ${htmlFiltros()}
       <div class="sep"></div>
       <button id="rSel">Seleccionar varios días</button>
+      <button id="rXls">Exportar a Excel</button>
     </div>
     <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = programado (aún sin tareo) &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rMes').onchange = e => { S.mes = e.target.value; vRoster(); };
+  $('#rXls').onclick = () => S._rExp ? exportarRosterExcel(S._rExp) : toast('Espera a que cargue el roster.', true);
   enlazarFiltros($('#view'), () => pintar());
   const [ros, sal] = await Promise.all([traerRoster(desde, hasta), calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
   if (!vigente(tk)) return;
@@ -1027,6 +1085,7 @@ async function vRoster(t) {
     const fp = Number(S.f.proyecto) || 0;
     const lista = filtrar(S.personal, false).filter(p => (p.estado !== 'BAJA' || dias.some(d => ros[p.id + '|' + d]))
       && (!fp || dias.some(d => proyCelda(p.id, d) === fp && (ros[p.id + '|' + d] || p.estado !== 'BAJA'))));
+    S._rExp = { lista, dias, ros, sal, fp, proyCelda, h, ym };
     const pidIdx = {}; lista.forEach((p, i) => pidIdx[p.id] = i);
     const diaIdx = {}; dias.forEach((d, i) => diaIdx[d] = i);
     const tot = {}; dias.forEach(d => tot[d] = { dia: 0, noche: 0 });
@@ -1114,6 +1173,124 @@ async function vRoster(t) {
 
   $('#rSel').onclick = () => { modoSel = !modoSel; sel = new Set(); dragging = false; $('#rSel').textContent = modoSel ? 'Cancelar selección' : 'Seleccionar varios días'; $('#rSel').classList.toggle('pri', modoSel); pintar(); };
   pintar();
+}
+
+/* ---------------- autorizaciones de manejo ---------------- */
+const AUT_EQUIPOS = ['VOLQUETE', 'EXCAVADORA', 'CARGADOR FRONTAL', 'RETROEXCAVADORA', 'TRACTOR SOBRE ORUGAS', 'MOTONIVELADORA', 'RODILLO COMPACTADOR', 'CAMIÓN CISTERNA', 'CAMIÓN GRÚA', 'CAMIONETA'];
+function estadoAut(a) {
+  const h = hoy();
+  if (a.caducidad < h) return 'VENCIDA';
+  if (a.caducidad <= addDias(h, 30)) return 'POR VENCER';
+  return 'VIGENTE';
+}
+
+/* ---------------- exportar roster mensual a Excel ---------------- */
+const colorXls = c => { const x = String(c || '').replace('#', ''); return 'FF' + (/^[0-9a-f]{6}$/i.test(x) ? x : '777777').toUpperCase(); };
+const bordeXls = mie => ({ top: { style: 'thin', color: { argb: 'FFD0D0D0' } }, bottom: { style: 'thin', color: { argb: 'FFD0D0D0' } },
+  right: { style: 'thin', color: { argb: 'FFD0D0D0' } }, left: mie ? { style: 'medium', color: { argb: 'FF8763D1' } } : { style: 'thin', color: { argb: 'FFD0D0D0' } } });
+const relleno = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+function estiloEncabezado(row) {
+  row.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = relleno('FF018E64'); c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+  row.height = 30;
+}
+async function exportarRosterExcel(X) {
+  try {
+    const { ym, lista, dias, ros, sal, fp, proyCelda, h } = X;
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Roster y tareo CCCP'; wb.created = new Date();
+    const ws = wb.addWorksheet('Roster');
+    const nd = dias.length, NC = 2 + nd + 5, COL_SALDO = 6 + nd;
+    const mesTxt = new Date(ym + '-15T12:00:00').toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+    const mieCols = new Set(dias.map((d, i) => dsem(d) === 'mié' ? 3 + i : -1));
+
+    ws.addRow(['Roster y tareo CCCP · Consorcio Cobriza Coris Pampalca']).font = { bold: true, size: 14, color: { argb: 'FF018E64' } };
+    ws.addRow([`Mes: ${mesTxt}${fp ? ' · filtrado por proyecto' : ''} · Exportado ${fmtF(h)}`]).font = { italic: true, color: { argb: 'FF555555' } };
+    ws.addRow([]);
+    estiloEncabezado(ws.addRow(['Trabajador', 'Cargo', ...dias.map(d => `${dsem(d).slice(0, 2)} ${d.slice(8)}`), 'Trab.', 'Noch.', 'DL', 'Saldo', 'Racha']));
+    dias.forEach((d, i) => { if (['sáb', 'dom'].includes(dsem(d))) ws.getRow(4).getCell(3 + i).fill = relleno('FF0C7A57'); });
+
+    const tot = {}; dias.forEach(d => tot[d] = { dia: 0, noche: 0 });
+    let grupo = null;
+    lista.forEach(p => {
+      if (p.grupo_roster !== grupo) {
+        grupo = p.grupo_roster;
+        const g = ws.addRow([grupo]);
+        g.eachCell({ includeEmpty: true }, c => { c.fill = relleno('FFCDEBDF'); });
+        g.getCell(1).font = { bold: true, color: { argb: 'FF018E64' } };
+      }
+      let trab = 0, noc = 0, dl = 0;
+      const meta = [], celdas = [];
+      dias.forEach(d => {
+        const r = ros[p.id + '|' + d]; const c = r?.codigo || ''; const k = S.codMap[c];
+        if (k && !(fp && proyCelda(p.id, d) !== fp)) {
+          if (Number(k.dia_trabajado) > 0) { trab += Number(k.dia_trabajado); if (k.es_noche) { noc++; tot[d].noche++; } else tot[d].dia++; }
+          if (k.es_libre) dl++;
+        }
+        const otro = fp && c && proyCelda(p.id, d) !== fp;
+        celdas.push(c); meta.push({ k, prog: r?.fuente === 'PROGRAMADO', otro, d });
+      });
+      const s = sal[p.id];
+      const saldoTxt = s == null ? 'Sin datos' : s >= 1 ? `Se le debe ${s}` : s <= -1 ? `Debe ${Math.abs(s)}` : 'Al día';
+      const row = ws.addRow([p.apellidos_nombres, p.cargo, ...celdas, trab, noc, dl, saldoTxt, s?.racha ? `${s.racha} d` : '']);
+      row.getCell(1).font = { bold: true };
+      row.getCell(2).font = { size: 9, color: { argb: 'FF666666' } };
+      for (let col = 1; col <= NC; col++) {
+        const cell = row.getCell(col);
+        cell.border = bordeXls(mieCols.has(col));
+        if (col >= 3 && col < 3 + nd) cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        if (col > 2 + nd) cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      }
+      meta.forEach((m, i) => {
+        const cell = row.getCell(3 + i);
+        if (m.k) {
+          cell.fill = m.otro
+            ? { type: 'pattern', pattern: 'lightUp', fgColor: { argb: colorXls(m.k.color) }, bgColor: { argb: 'FFFFFFFF' } }
+            : relleno(colorXls(m.k.color));
+          cell.font = { bold: true, italic: m.prog, color: { argb: 'FFFFFFFF' } };
+        } else if (['sáb', 'dom'].includes(dsem(m.d))) cell.fill = relleno('FFF2F2F2');
+      });
+      const cs = row.getCell(COL_SALDO);
+      cs.fill = relleno(s == null ? 'FFEEEEEE' : s >= 1 ? 'FFD9F2E6' : s <= -1 ? 'FFF8D7DA' : 'FFEEEEEE');
+      row.height = 18;
+    });
+
+    [['En mina · día', 'dia'], ['En mina · noche', 'noche']].forEach(([txt, campo]) => {
+      const t = ws.addRow([txt, '', ...dias.map(d => tot[d][campo] || null)]);
+      t.font = { bold: true }; t.eachCell({ includeEmpty: true }, c => { c.fill = relleno('FFF2F2F2'); c.border = bordeXls(false); });
+    });
+
+    ws.getColumn(1).width = 36; ws.getColumn(2).width = 26;
+    for (let i = 0; i < nd; i++) ws.getColumn(3 + i).width = 5.5;
+    ws.getColumn(3 + nd).width = 8; ws.getColumn(4 + nd).width = 8; ws.getColumn(5 + nd).width = 6;
+    ws.getColumn(COL_SALDO).width = 16; ws.getColumn(7 + nd).width = 9;
+    ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 4 }];
+    ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+    const wc = wb.addWorksheet('Códigos');
+    estiloEncabezado(wc.addRow(['Código', 'Descripción', 'Día trabajado', 'Libre', 'Noche', 'Color']));
+    S.cod.forEach(c => {
+      const r = wc.addRow([c.codigo, c.descripcion, Number(c.dia_trabajado) || 0, c.es_libre ? 'Sí' : 'No', c.es_noche ? 'Sí' : 'No', c.color]);
+      r.getCell(1).fill = relleno(colorXls(c.color)); r.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    });
+    [28, 40, 14, 9, 9, 12].forEach((w, i) => wc.getColumn(i + 1).width = w);
+
+    const wa = wb.addWorksheet('Autorizaciones de manejo');
+    estiloEncabezado(wa.addRow(['Trabajador', 'Código', 'DNI', 'Cargo', 'Aportado por', 'Equipo', 'Nº licencia', 'Categoría', 'Restricciones', 'Expedición', 'Caducidad', 'Estado', 'Observación']));
+    S.auto.map(a => ({ a, p: S.pMap[a.personal_id] })).filter(x => x.p)
+      .sort((x, y) => x.p.apellidos_nombres.localeCompare(y.p.apellidos_nombres) || x.a.caducidad.localeCompare(y.a.caducidad))
+      .forEach(({ a, p }) => wa.addRow([p.apellidos_nombres, p.codigo, p.dni, p.cargo, p.aportado_por, a.tipo_equipo,
+        a.licencia || '', a.categoria_licencia || '', a.restricciones || '',
+        new Date(a.expedicion + 'T12:00:00'), new Date(a.caducidad + 'T12:00:00'), estadoAut(a), a.observacion || '']));
+    wa.getColumn(10).numFmt = 'dd/mm/yyyy'; wa.getColumn(11).numFmt = 'dd/mm/yyyy';
+    [36, 12, 12, 26, 30, 22, 14, 11, 24, 13, 13, 13, 30].forEach((w, i) => wa.getColumn(i + 1).width = w);
+    wa.views = [{ state: 'frozen', ySplit: 1 }];
+    wa.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 13 } };
+
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = `Roster_CCCP_${ym}.xlsx`; a.click();
+    toast('Excel del roster descargado.');
+  } catch (e) { toast(errMsg(e), true); }
 }
 
 function popCelda(td, ros, repintar) {
@@ -1401,6 +1578,7 @@ async function verFicha(id) {
   const qrImg = qrDe(p);
   const foto = await urlFoto(p);
   const asigs = S.asig.filter(a => a.personal_id === id).sort((a, b) => b.desde.localeCompare(a.desde));
+  const autos = S.auto.filter(a => a.personal_id === id).sort((a, b) => a.tipo_equipo.localeCompare(b.tipo_equipo) || b.caducidad.localeCompare(a.caducidad));
   const desde = addDias(hoy(), -44);
   const [{ data: tar }, { data: aju }] = await Promise.all([
     sb.from('v_roster').select('fecha,codigo,fuente').eq('personal_id', id).gte('fecha', desde).lte('fecha', addDias(hoy(), 30)).order('fecha'),
@@ -1432,6 +1610,18 @@ async function verFicha(id) {
       ${puedeTarear() ? `<div class="barra" style="margin-top:8px"><div><label>Proyecto</label><select id="asP">${S.proyectos.filter(x => x.estado === 'ACTIVO').map(x => `<option value="${x.id}">${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join('')}</select></div>
         <div><label>Desde</label><input type="date" id="asD" value="${hoy()}"></div><div><label>Hasta (opcional)</label><input type="date" id="asH"></div>
         <button id="asOk">Asignar</button></div>` : ''}` : ''}
+    <h3 style="font-size:14px;margin:14px 0 6px">Autorizaciones de manejo</h3>
+    ${autos.length ? `<table><thead><tr><th>Equipo</th><th>Nº licencia</th><th>Cat.</th><th>Expedición</th><th>Caducidad</th><th>Estado</th><th>Restricciones</th><th>Observación</th><th></th></tr></thead><tbody>${autos.map(a => {
+      const est = estadoAut(a), col = est === 'VIGENTE' ? 'verde' : est === 'POR VENCER' ? 'gris' : 'rojo';
+      return `<tr><td><b>${esc(a.tipo_equipo)}</b></td><td>${esc(a.licencia || '')}</td><td>${esc(a.categoria_licencia || '')}</td><td>${fmtF(a.expedicion)}</td><td>${fmtF(a.caducidad)}</td><td><span class="chip ${col}">${est}</span></td><td>${esc(a.restricciones || '')}</td><td>${esc(a.observacion || '')}</td>
+        <td style="white-space:nowrap"><button data-pman="${a.id}">Imprimir</button> ${puedeTarear() ? `<button class="peligro" data-qaut="${a.id}">Quitar</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`
+      : '<div style="color:var(--suave)">Sin autorizaciones de manejo registradas.</div>'}
+    ${puedeTarear() ? `<div class="barra" style="margin-top:8px"><div><label>Equipo</label><input id="autT" list="autEq" style="min-width:200px" placeholder="Ej: VOLQUETE"><datalist id="autEq">${AUT_EQUIPOS.map(e => `<option value="${e}">`).join('')}</datalist></div>
+        <div><label>Nº licencia</label><input id="autL" style="width:120px" placeholder="Ej: P41473423"></div>
+        <div><label>Categoría</label><input id="autK" style="width:80px" placeholder="Ej: AIIB"></div>
+        <div><label>Expedición</label><input type="date" id="autE"></div><div><label>Caducidad</label><input type="date" id="autC"></div>
+        <div style="flex:1"><label>Restricciones</label><input id="autR" style="width:100%" placeholder="Ej: USO DE LENTES"></div>
+        <div style="flex:1"><label>Observación</label><input id="autO" style="width:100%" placeholder="Ej: N° de certificado"></div><button id="autOk">Agregar autorización</button></div>` : ''}
     <h3 style="font-size:14px;margin:14px 0 6px">Últimos 45 días y próximos 30</h3>
     <div style="display:flex;flex-wrap:wrap;gap:2px">${(tar || []).map(r => `<span title="${fmtF(r.fecha)}" style="opacity:${r.fuente === 'PROGRAMADO' ? .45 : 1}">${badge(r.codigo)}</span>`).join('')}</div>
     ${puedeTarear() ? `<h3 style="font-size:14px;margin:14px 0 6px">Ajustes de saldo (días ya pagados)</h3>
@@ -1458,6 +1648,23 @@ async function verFicha(id) {
     if (!confirm('¿Quitar esta asignación? Esos días vuelven al proyecto principal (salvo meses cerrados).')) return;
     const { error } = await sb.from('asignaciones').delete().eq('id', Number(b.dataset.qasig));
     if (error) { toast(errMsg(error), true); return; } toast('Asignación quitada.'); await cargarBase(); verFicha(id);
+  });
+  if ($('#autOk')) $('#autOk').onclick = async () => {
+    const tipo_equipo = $('#autT').value.trim().toUpperCase(), expedicion = $('#autE').value, caducidad = $('#autC').value, observacion = $('#autO').value.trim() || null;
+    const licencia = $('#autL').value.trim().toUpperCase() || null, categoria_licencia = $('#autK').value.trim().toUpperCase() || null, restricciones = $('#autR').value.trim().toUpperCase() || null;
+    if (!tipo_equipo || !expedicion || !caducidad) { toast('Indica equipo, fecha de expedición y fecha de caducidad.', true); return; }
+    if (caducidad < expedicion) { toast('La caducidad no puede ser anterior a la expedición.', true); return; }
+    const { error } = await sb.from('autorizaciones_manejo').insert({ personal_id: id, tipo_equipo, expedicion, caducidad, observacion, licencia, categoria_licencia, restricciones });
+    if (error) { toast(errMsg(error), true); return; }
+    toast('Autorización registrada.'); await cargarBase(); verFicha(id);
+  };
+  document.querySelectorAll('[data-qaut]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Quitar esta autorización de manejo?')) return;
+    const { error } = await sb.from('autorizaciones_manejo').delete().eq('id', Number(b.dataset.qaut));
+    if (error) { toast(errMsg(error), true); return; } toast('Autorización quitada.'); await cargarBase(); verFicha(id);
+  });
+  document.querySelectorAll('[data-pman]').forEach(b => b.onclick = () => {
+    const a = S.auto.find(x => x.id === Number(b.dataset.pman)); if (a) imprimirManejo([{ p: S.pMap[a.personal_id], a }]);
   });
   if ($('#ajOk')) $('#ajOk').onclick = async () => {
     const dias = Number($('#ajD').value), motivo = $('#ajM').value.trim(), periodo = $('#ajP').value;
