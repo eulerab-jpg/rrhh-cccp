@@ -560,7 +560,6 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-fila"><span>CARGO:</span><b>${esc(p.cargo)}</b></div>
     <div class="fc-fila"><span>EMISIÓN:</span><b>${emision}</b></div>
     <div class="fc-fila"><span>CADUCA:</span><b>${caduca}</b></div>
-    <div class="fc-fila"><span>MANEJO:</span><b>${(() => { const v = S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(x => x.tipo_equipo); return v.length ? esc(v.join(' · ')) : '—'; })()}</b></div>
     <div class="fc-emerg">CASO DE EMERGENCIA LLAMAR: 4333</div>
     <div class="fc-pie-verde"></div></div>`;
   return anverso + reverso;
@@ -1627,6 +1626,9 @@ async function verFicha(id) {
       ${puedeTarear() ? `<div class="barra" style="margin-top:8px"><div><label>Proyecto</label><select id="asP">${S.proyectos.filter(x => x.estado === 'ACTIVO').map(x => `<option value="${x.id}">${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join('')}</select></div>
         <div><label>Desde</label><input type="date" id="asD" value="${hoy()}"></div><div><label>Hasta (opcional)</label><input type="date" id="asH"></div>
         <button id="asOk">Asignar</button></div>` : ''}` : ''}
+    <h3 style="font-size:14px;margin:14px 0 6px">Fotocheck de personal</h3>
+    ${puedeTarear() ? `<div class="barra"><div><label>Fecha de emisión</label><input type="date" id="fcE" value="${p.fotocheck_emision || ''}"></div><div><label>Fecha de caducidad</label><input type="date" id="fcC" value="${p.fotocheck_caducidad || ''}"></div><button id="fcOk">Guardar fechas</button></div>`
+      : `<div style="color:var(--suave)">Emisión: ${fmtF(p.fotocheck_emision) || '—'} · Caducidad: ${fmtF(p.fotocheck_caducidad) || '—'}</div>`}
     <h3 style="font-size:14px;margin:14px 0 6px">Autorizaciones de manejo</h3>
     ${autos.length ? `<table><thead><tr><th>Equipo</th><th>Nº licencia</th><th>Cat.</th><th>Expedición</th><th>Caducidad</th><th>Estado</th><th>Restricciones</th><th>Observación</th><th></th></tr></thead><tbody>${autos.map(a => {
       const est = estadoAut(a), col = est === 'VIGENTE' ? 'verde' : est === 'POR VENCER' ? 'gris' : 'rojo';
@@ -1646,9 +1648,8 @@ async function verFicha(id) {
       <div class="barra" style="margin-top:8px"><div><label>Mes que corresponde</label><input id="ajP" type="month" value="${hoy().slice(0, 7)}"></div>
         <div><label>Días (+ se le debe más, − ya pagados)</label><input id="ajD" type="number" step="0.5" size="6"></div>
         <div style="flex:1"><label>Motivo</label><input id="ajM" style="width:100%" placeholder="Ej: pagado en planilla"></div><button id="ajOk">Agregar ajuste</button></div>` : ''}
-    <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button><button class="pri" id="bFotoM">Imprimir fotocheck de manejo</button></div>`);
+    <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button></div>`);
   $('#bFoto').onclick = () => imprimirFotochecks([p]);
-  $('#bFotoM').onclick = () => imprimirManejo(S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(a => ({ p, a })));
   if ($('#fichaFotoIn')) $('#fichaFotoIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('#fichaFoto').innerHTML = '<div class="sinFoto">Subiendo…</div>';
@@ -1667,6 +1668,13 @@ async function verFicha(id) {
     const { error } = await sb.from('asignaciones').delete().eq('id', Number(b.dataset.qasig));
     if (error) { toast(errMsg(error), true); return; } toast('Asignación quitada.'); await cargarBase(); verFicha(id);
   });
+  if ($('#fcOk')) $('#fcOk').onclick = async () => {
+    const fotocheck_emision = $('#fcE').value || null, fotocheck_caducidad = $('#fcC').value || null;
+    if (fotocheck_emision && fotocheck_caducidad && fotocheck_caducidad < fotocheck_emision) { toast('La caducidad no puede ser anterior a la emisión.', true); return; }
+    const { error } = await sb.from('personal').update({ fotocheck_emision, fotocheck_caducidad }).eq('id', id);
+    if (error) { toast(errMsg(error), true); return; }
+    toast('Fechas del fotocheck guardadas.'); await cargarBase(); verFicha(id);
+  };
   if ($('#autOk')) $('#autOk').onclick = async () => {
     const tipo_equipo = $('#autT').value.trim().toUpperCase(), expedicion = $('#autE').value, caducidad = $('#autC').value, observacion = $('#autO').value.trim() || null;
     const licencia = $('#autL').value.trim().toUpperCase() || null, categoria_licencia = $('#autK').value.trim().toUpperCase() || null, restricciones = $('#autR').value.trim().toUpperCase() || null;
