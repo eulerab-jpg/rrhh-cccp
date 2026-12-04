@@ -1051,7 +1051,7 @@ async function vTareo(t) {
       tr.querySelector('.tObs').oninput = e => { estado[id].obs = e.target.value; };
       const chk = tr.querySelector('.tChk'); if (chk) chk.onchange = e => { e.target.checked ? marcados.add(id) : marcados.delete(id); pintar(); };
     });
-    $('#tExcel').onclick = e => { const presentes = lista.filter(p => Number(S.codMap[estado[p.id].codigo]?.dia_trabajado) > 0); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); };
+    $('#tExcel').onclick = e => { const cod = p => estado[p.id].codigo; const presentes = lista.filter(p => Number(S.codMap[cod(p)]?.dia_trabajado) > 0 || cod(p) === 'I').map(p => ({ ...p, cod: cod(p) })); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); };
     if (!cerrado) {
       $('#tCopiar').onclick = () => { lista.forEach(p => { if (!estado[p.id].codigo && estado[p.id].prog) estado[p.id].codigo = estado[p.id].prog; }); pintar(); };
       $('#tGuardar').onclick = guardar;
@@ -1235,21 +1235,31 @@ function estadoAut(a) {
 
 /* ---------------- personal presente (tareo del día) a Excel ---------------- */
 async function exportarPresentesExcel(lista, fecha) {
-  if (!lista.length) { toast('No hay personal presente con código de asistencia.', true); return; }
+  // lista: personas en guardia, cada una con .cod = código de tareo de la fecha
+  if (!lista.length) { toast('No hay personal en guardia con código de asistencia.', true); return; }
+  const esDia = p => Number(S.codMap[p.cod]?.dia_trabajado) > 0 && !S.codMap[p.cod]?.es_noche;
+  const esNoc = p => Number(S.codMap[p.cod]?.dia_trabajado) > 0 && !!S.codMap[p.cod]?.es_noche;
+  const esInd = p => p.cod === 'I';
+  const tipo = p => esInd(p) ? 'Inducción' : esNoc(p) ? 'Noche' : esDia(p) ? 'Día' : (S.codMap[p.cod]?.descripcion || p.cod);
+  const nDia = lista.filter(esDia).length, nNoc = lista.filter(esNoc).length, nInd = lista.filter(esInd).length;
   try {
     const wb = new ExcelJS.Workbook(); wb.creator = 'Roster y tareo CCCP';
     const ws = wb.addWorksheet('Presentes');
-    ws.addRow(['Personal presente · Consorcio Cobriza Coris Pampalca']).font = { bold: true, size: 13, color: { argb: 'FF018E64' } };
-    ws.addRow([`Fecha: ${fmtF(fecha)} (${dsem(fecha)}) · Total: ${lista.length}`]).font = { italic: true, color: { argb: 'FF555555' } };
+    ws.addRow(['Personal en guardia · Consorcio Cobriza Coris Pampalca']).font = { bold: true, size: 13, color: { argb: 'FF018E64' } };
+    ws.addRow([`Fecha: ${fmtF(fecha)} (${dsem(fecha)})`]).font = { italic: true, color: { argb: 'FF555555' } };
+    [['Asistencia día', nDia], ['Asistencia noche', nNoc], ['Inducción', nInd], ['Total en guardia', lista.length]].forEach(([t, n]) => {
+      const r = ws.addRow(['', '', t, n]); r.font = { bold: true }; r.getCell(3).alignment = { horizontal: 'right' };
+    });
     ws.addRow([]);
-    estiloEncabezado(ws.addRow(['ITEM', 'DNI', 'APELLIDOS Y NOMBRES']));
+    const cabecera = ws.addRow(['ITEM', 'DNI', 'APELLIDOS Y NOMBRES', 'CÓDIGO']);
+    estiloEncabezado(cabecera);
     lista.forEach((p, i) => {
-      const r = ws.addRow([i + 1, p.dni, p.apellidos_nombres]);
+      const r = ws.addRow([i + 1, p.dni, p.apellidos_nombres, tipo(p)]);
       r.getCell(1).alignment = { horizontal: 'center' };
       r.eachCell(c => { c.border = bordeXls(false); });
     });
-    ws.getColumn(1).width = 8; ws.getColumn(2).width = 14; ws.getColumn(3).width = 42;
-    ws.views = [{ state: 'frozen', ySplit: 4 }];
+    ws.getColumn(1).width = 8; ws.getColumn(2).width = 14; ws.getColumn(3).width = 42; ws.getColumn(4).width = 16;
+    ws.views = [{ state: 'frozen', ySplit: cabecera.number }];
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
