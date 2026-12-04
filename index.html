@@ -1503,42 +1503,67 @@ function asignarProyecto(lista) {
    ========================================================= */
 /* =========================================================
    VISTA: INGRESO / EGRESO (cambio de guardia, desde el roster)
-   Salida = primer día libre después de trabajar.
-   Ingreso = primer día de trabajo después de un libre.
+   Salen:   trabaja en la fecha de salida y está libre en la fecha de ingreso.
+   Ingresan: está libre en la fecha de salida y trabaja en la fecha de ingreso.
    ========================================================= */
 async function vIngreso(t) {
   const tk = t ?? ++NAV;
   const h = hoy();
-  const desde = S.ieDesde || h;
-  const hasta = S.ieHasta || addDias(h, 14);
-  const ros = await traerRoster(addDias(desde, -1), hasta);
+  const fS = S.ieSalida || h;
+  const fI = S.ieIngreso || addDias(fS, 1);
+  const [desde, hasta] = fS <= fI ? [fS, fI] : [fI, fS];
+  const ros = await traerRoster(desde, hasta);
   if (!vigente(tk)) return;
   // true = trabaja, false = libre, null = sin código en el roster
   const trabaja = (id, f) => { const r = ros[id + '|' + f]; const c = r && S.codMap[r.codigo]; return c ? Number(c.dia_trabajado) > 0 : null; };
-  const eventos = [];
+  const salen = [], ingresan = [];
   S.personal.filter(p => p.grupo_roster && (p.estado === 'ACTIVO' || p.estado === 'PROCESO')).forEach(p => {
-    for (let d = desde; d <= hasta; d = addDias(d, 1)) {
-      const antes = trabaja(p.id, addDias(d, -1)), ahora = trabaja(p.id, d);
-      if (antes === null || ahora === null || antes === ahora) continue;
-      eventos.push({ p, fecha: d, tipo: antes ? 'salida' : 'ingreso' });
-    }
+    const a = trabaja(p.id, fS), b = trabaja(p.id, fI);
+    if (a === true && b === false) salen.push(p);
+    if (a === false && b === true) ingresan.push(p);
   });
-  eventos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.p.apellidos_nombres.localeCompare(b.p.apellidos_nombres));
-  const filas = eventos.map(e => `<tr><td>${esc(e.p.apellidos_nombres)}</td><td>${esc(e.p.cargo || '')}</td><td>${esc(e.p.grupo_roster || '')}</td>
-    <td>${e.tipo === 'salida' ? fmtF(e.fecha) : ''}</td><td>${e.tipo === 'ingreso' ? fmtF(e.fecha) : ''}</td></tr>`).join('');
+  const orden = (x, y) => (x.orden_grupo ?? 999) - (y.orden_grupo ?? 999) || (x.orden_cargo ?? 999) - (y.orden_cargo ?? 999) || x.apellidos_nombres.localeCompare(y.apellidos_nombres);
+  salen.sort(orden); ingresan.sort(orden);
+
+  const filasHtml = lista => {
+    let html = '', grupo = null;
+    lista.forEach(p => {
+      if (p.grupo_roster !== grupo) { grupo = p.grupo_roster; html += `<tr class="grp"><td colspan="2">${esc(grupo)}</td></tr>`; }
+      html += `<tr><td>${esc(p.apellidos_nombres)}</td><td>${esc(p.cargo || '')}</td></tr>`;
+    });
+    return html;
+  };
+  const textoPlano = (lista, titulo, fecha) => {
+    let txt = `*${titulo} · ${fmtF(fecha)}*\n`, grupo = null;
+    lista.forEach(p => {
+      if (p.grupo_roster !== grupo) { grupo = p.grupo_roster; txt += `\n*${grupo}*\n`; }
+      txt += `- ${p.apellidos_nombres} (${p.cargo || ''})\n`;
+    });
+    return txt;
+  };
+  const bloque = (lista, titulo, fecha, id) => `
+    <div class="panel"><h3>${titulo} · ${lista.length} · ${fmtF(fecha)}</h3>
+      ${lista.length ? `<div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th></tr></thead><tbody>${filasHtml(lista)}</tbody></table></div>
+      <div style="margin-top:10px"><button type="button" id="${id}">Copiar lista para WhatsApp</button></div>`
+        : '<p style="margin:0;color:var(--suave)">Nadie en esta lista.</p>'}
+    </div>`;
+
   $('#view').innerHTML = `
     <div class="barra">
-      <div><label>Desde</label><input type="date" id="ieD" value="${desde}"></div>
-      <div><label>Hasta</label><input type="date" id="ieH" value="${hasta}"></div>
-      <div style="align-self:end"><button id="ieImp" type="button">Imprimir lista</button></div>
+      <div><label>Fecha de salida</label><input type="date" id="ieS" value="${fS}"></div>
+      <div><label>Fecha de ingreso</label><input type="date" id="ieI" value="${fI}"></div>
     </div>
-    <div class="panel"><h3>Cambio de guardia · ${eventos.length} movimientos</h3>
-      ${eventos.length ? `<div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Grupo</th><th>Fecha de salida</th><th>Fecha de ingreso</th></tr></thead><tbody>${filas}</tbody></table></div>`
-        : '<p style="margin:0;color:var(--suave)">Sin salidas ni ingresos en el periodo.</p>'}
-    </div>`;
-  $('#ieD').onchange = e => { S.ieDesde = e.target.value; vIngreso(); };
-  $('#ieH').onchange = e => { S.ieHasta = e.target.value; vIngreso(); };
-  $('#ieImp').onclick = () => window.print();
+    ${bloque(salen, 'SALEN', fS, 'ieCopS')}
+    ${bloque(ingresan, 'INGRESAN', fI, 'ieCopI')}`;
+
+  $('#ieS').onchange = e => { S.ieSalida = e.target.value; vIngreso(); };
+  $('#ieI').onchange = e => { S.ieIngreso = e.target.value; vIngreso(); };
+  const copiar = (lista, titulo, fecha) => () => {
+    const txt = textoPlano(lista, titulo, fecha);
+    navigator.clipboard.writeText(txt).then(() => toast('Lista copiada. Pégala en WhatsApp.'), () => toast('No se pudo copiar. Intente de nuevo.', true));
+  };
+  if ($('#ieCopS')) $('#ieCopS').onclick = copiar(salen, 'SALEN', fS);
+  if ($('#ieCopI')) $('#ieCopI').onclick = copiar(ingresan, 'INGRESAN', fI);
 }
 
 async function vExportar(t) {
