@@ -125,23 +125,24 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 .fotocheck.fc-reverso .fc-emerg{margin-top:4mm;border:0.3mm solid #f5a300;padding:1.5mm;font-size:6.5pt;text-align:center;font-weight:700}
 .fotocheck.fc-reverso .fc-pie-verde{position:absolute;left:0;right:0;bottom:0;height:6mm;background:#018e64}
 #imprimir .hoja{display:flex;flex-wrap:wrap;gap:4mm}
-.mz{width:86mm;height:54mm;position:relative;overflow:hidden;background:#4fc23a;color:#000;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #222;border-radius:2mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.mz .mz-ver{position:absolute;left:1.5mm;top:3mm;bottom:3mm;writing-mode:vertical-rl;transform:rotate(180deg);font-size:5.5pt;font-weight:700;line-height:1.1}
-.mz .mz-num{position:absolute;left:44mm;top:3mm;font-size:5.5pt;font-weight:700}
-.mz .mz-foto{position:absolute;left:12mm;top:6mm;width:20mm;height:25mm;object-fit:cover;border:0.2mm solid #333;background:#fff;color:#888;font-size:6pt;display:flex;align-items:center;justify-content:center}
-.mz .mz-datos{position:absolute;left:35mm;top:12mm;width:40mm;font-size:6pt;line-height:1.45}
-.mz .mz-datos span{display:inline-block;width:19mm}
-.mz .mz-datos b{font-size:6.5pt}
-.mz .mz-fechas{margin-top:1.5mm}
-.mz .mz-qr{position:absolute;left:7mm;bottom:2mm;width:14mm;background:#fff}
-.mz .mz-logo{position:absolute;left:2mm;bottom:2mm;width:8mm}
-.mz .mz-tit{position:absolute;right:1.5mm;top:3mm;bottom:3mm;width:7mm;writing-mode:vertical-rl;font-size:7pt;font-weight:700;border-left:0.3mm solid #000;padding-left:1mm;text-align:center}
-.mz .mz-cat{position:absolute;right:10mm;bottom:2mm;font-size:9pt;font-weight:700}
-.mz.mz-rev{padding:3mm 4mm}
-.mz.mz-rev .mz-rt{font-size:6.5pt;font-weight:700;margin-top:2mm}
-.mz.mz-rev ul{margin:0.5mm 0 0 4mm;padding:0;font-size:7pt;font-weight:700}
-.mz.mz-rev .mz-rf{position:absolute;left:4mm;right:4mm;bottom:5mm;font-size:6.5pt;font-weight:700}
-.mz.mz-rev .mz-ref{position:absolute;right:3mm;bottom:1.5mm;font-size:5pt}
+.mz{width:86mm;height:54mm;position:relative;overflow:hidden;background:#0d7a43;color:#fff;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #063d22;border-radius:2mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mz .mz-hd{position:absolute;left:0;right:0;top:0;height:12mm;background:#075a31;text-align:center;padding-top:1.8mm;box-sizing:border-box;border-bottom:0.3mm solid #fff}
+.mz .mz-emp{font-size:6.2pt;font-weight:700;letter-spacing:.2mm}
+.mz .mz-tt{font-size:9pt;font-weight:700;letter-spacing:.3mm;margin-top:.8mm}
+.mz .mz-foto{position:absolute;left:5mm;top:16mm;width:19mm;height:24mm;object-fit:cover;border:0.4mm solid #fff;background:#fff;color:#555;font-size:6pt;display:flex;align-items:center;justify-content:center}
+.mz .mz-datos{position:absolute;left:28mm;top:15.5mm;width:54mm;line-height:1.05}
+.mz .mz-datos div{margin-bottom:1.7mm}
+.mz .mz-datos span{display:block;font-size:4.8pt;letter-spacing:.2mm}
+.mz .mz-datos b{display:block;font-size:7.2pt}
+.mz .mz-two{display:flex;gap:6mm}
+.mz .mz-logo{position:absolute;right:4mm;bottom:2.5mm;width:8mm;height:8mm;background:#fff;border-radius:50%;padding:.6mm;box-sizing:border-box}
+.mz .mz-rb{position:absolute;left:6mm;right:6mm;top:16mm;line-height:1.15}
+.mz .mz-rb span{display:block;font-size:5pt;letter-spacing:.2mm;margin-top:2.5mm}
+.mz .mz-rb span:first-child{margin-top:0}
+.mz .mz-rb ul{margin:0.8mm 0 0 0;padding:0;list-style:none;font-size:8pt;font-weight:700}
+.mz .mz-rb .mz-val{font-size:7.5pt;font-weight:700;margin-top:0.8mm}
+.mz .mz-rf{position:absolute;left:6mm;bottom:3mm;font-size:6.5pt;font-weight:700}
+.mz .mz-ref{position:absolute;right:4mm;bottom:3mm;font-size:5pt;opacity:.9}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
 header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
@@ -544,18 +545,17 @@ async function subirFoto(p, file) {
 function htmlFotocheck(p, qrImg, foto) {
   // Diseño según el modelo FOTOCHECK (OCP-SGI-FOR01): anverso y reverso.
   const f2 = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  const emision = f2(new Date()), caduca = `31/12/${new Date().getFullYear()}`;
-  const empresa = !p.aportado_por || p.aportado_por === 'CONSORCIO' ? 'CONSORCIO COBRIZA CORIS PAMPALCA' : p.aportado_por;
-  const anverso = `<div class="fotocheck"><div class="fc-hd">UNIDAD MINERA COBRIZA</div>
+  const emision = p.fotocheck_emision ? f2(new Date(p.fotocheck_emision + 'T12:00:00')) : '—';
+  const caduca = p.fotocheck_caducidad ? f2(new Date(p.fotocheck_caducidad + 'T12:00:00')) : '—';
+  const anverso = `<div class="fotocheck"><div class="fc-hd" style="font-size:6.2pt">CONSORCIO COBRIZA CORIS PAMPALCA</div>
     <div class="fc-gs">Grupo<br>Sanguíneo<b>${esc(p.grupo_sanguineo || '—')}</b></div>
     ${foto ? `<img class="foto" src="${foto}">` : '<div class="foto">FOTO</div>'}
     <div class="fc-dni">${esc(p.dni)}</div>
     <div class="fc-band">${esc(p.apellidos_nombres)}</div>
-    <div class="fc-emp">${esc(empresa)}</div>
     <img class="fc-qr" src="${qrImg}">
     <div class="fc-sup">SUPERFICIE</div></div>`;
   const reverso = `<div class="fotocheck fc-reverso"><div class="fc-ref">OCP-SGI-FOR01</div>
-    <div class="fc-unidad">UNIDAD MINERA COBRIZA</div>
+    <div class="fc-unidad" style="font-size:6.2pt">CONSORCIO COBRIZA CORIS PAMPALCA</div>
     <div class="fc-fila"><span>AREA:</span><b>${esc(p.area || 'INGENIERIA Y PROYECTOS')}</b></div>
     <div class="fc-fila"><span>CARGO:</span><b>${esc(p.cargo)}</b></div>
     <div class="fc-fila"><span>EMISIÓN:</span><b>${emision}</b></div>
@@ -565,30 +565,29 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-pie-verde"></div></div>`;
   return anverso + reverso;
 }
-// Fotocheck de AUTORIZACIÓN DE MANEJO: una tarjeta por cada autorización (equipo), según el modelo del cliente.
-function htmlFotocheckManejo(p, a, qrImg, foto) {
+// Fotocheck de AUTORIZACIÓN DE MANEJO: una tarjeta por autorización (equipo), fondo verde y letras blancas.
+function htmlFotocheckManejo(p, a) {
   const vig = S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(x => x.tipo_equipo);
-  const anverso = `<div class="mz">
-    <div class="mz-ver">${esc(p.area || 'INGENIERIA Y PROYECTOS')}</div>
-    <div class="mz-num">${esc(p.dni)}</div>
+  const f = iso => iso ? fmtF(iso) : '—';
+  const foto = fotoCache[p.foto_path];
+  const cab = '<div class="mz-hd"><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div></div>';
+  const anverso = `<div class="mz">${cab}
     ${foto ? `<img class="mz-foto" src="${foto}">` : '<div class="mz-foto">FOTO</div>'}
     <div class="mz-datos">
-      <div><span>Nº LICENCIA:</span><b>${esc(a.licencia || '—')}</b></div>
-      <div><span>APELLIDOS Y NOMBRES:</span><b>${esc(p.apellidos_nombres)}</b></div>
-      <div><span>DNI Nº:</span><b>${esc(p.dni)}</b></div>
-      <div class="mz-fechas"><span>EXPEDICIÓN:</span><b>${fmtF(a.expedicion)}</b></div>
-      <div><span>CADUCA:</span><b>${fmtF(a.caducidad)}</b></div>
+      <div><span>Nº LICENCIA</span><b>${esc(a.licencia || '—')}</b></div>
+      <div><span>APELLIDOS Y NOMBRES</span><b>${esc(p.apellidos_nombres)}</b></div>
+      <div><span>DNI Nº</span><b>${esc(p.dni)}</b></div>
+      <div><span>CATEGORÍA</span><b>${esc(a.categoria_licencia || '—')}</b></div>
+      <div class="mz-two"><div><span>EXPEDICIÓN</span><b>${f(a.expedicion)}</b></div><div><span>CADUCA</span><b>${f(a.caducidad)}</b></div></div>
     </div>
-    <img class="mz-qr" src="${qrImg}">
     <img class="mz-logo" src="data:image/png;base64,${LOGO}">
-    <div class="mz-tit">AUTORIZACIÓN DE MANEJO</div>
-    <div class="mz-cat">${esc(a.categoria_licencia || '')}</div>
   </div>`;
-  const reverso = `<div class="mz mz-rev">
-    <div class="mz-rt">VEHÍCULOS:</div>
-    <ul>${vig.length ? vig.map(v => `<li>${esc(v)}</li>`).join('') : '<li>—</li>'}</ul>
-    <div class="mz-rt">RESTRICCIONES:</div>
-    <div style="font-size:7pt;font-weight:700;margin-top:0.5mm">${esc(a.restricciones || '—')}</div>
+  const reverso = `<div class="mz">${cab}
+    <div class="mz-rb">
+      <span>VEHÍCULOS</span>
+      <ul>${vig.length ? vig.map(v => `<li>${esc(v)}</li>`).join('') : '<li>—</li>'}</ul>
+      <span>RESTRICCIONES</span><div class="mz-val">${esc(a.restricciones || '—')}</div>
+    </div>
     <div class="mz-rf">FICHA: ${esc(p.codigo)}</div>
     <div class="mz-ref">OCP-SGI-FOR11</div>
   </div>`;
@@ -598,7 +597,7 @@ async function imprimirManejo(items) {
   if (!items.length) { toast('No hay autorizaciones para imprimir.', true); return; }
   await urlsFotos(items.map(x => x.p));
   const el = $('#imprimir'); el.style.display = 'block';
-  el.innerHTML = `<div class="hoja">${items.map(({ p, a }) => htmlFotocheckManejo(p, a, qrDe(p), fotoCache[p.foto_path])).join('')}</div>`;
+  el.innerHTML = `<div class="hoja">${items.map(({ p, a }) => htmlFotocheckManejo(p, a)).join('')}</div>`;
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   window.print(); el.style.display = 'none';
 }
@@ -1142,12 +1141,30 @@ async function vRoster(t) {
     if (!modoSel || !sel.size) return;
     const defDest = [...sel].every(k => k.split('|')[1] > h) ? 'programacion' : 'tareo';
     const bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'selbar';
-    bar.innerHTML = `<b>${sel.size} celda${sel.size === 1 ? '' : 's'} seleccionada${sel.size === 1 ? '' : 's'}</b>
+    bar.innerHTML = `<span title="Arrastra para mover" style="cursor:move;color:var(--suave);font-size:16px;user-select:none">⠿</span><b>${sel.size} celda${sel.size === 1 ? '' : 's'} seleccionada${sel.size === 1 ? '' : 's'}</b>
       ${esRes() ? `<select id="selDest"><option value="programacion" ${defDest === 'programacion' ? 'selected' : ''}>Programación</option><option value="tareo" ${defDest === 'tareo' ? 'selected' : ''}>Tareo real</option></select>` : '<span style="color:var(--suave);font-size:12px">Se guarda como tareo real</span>'}
       <div class="cods">${S.cod.map(c => `<button data-c="${c.codigo}" style="background:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}
       <button data-c="" style="background:#fff;color:var(--rojo);border:1px solid #f0c4c4">Borrar</button></div>
       <button id="selVaciar">Vaciar</button>`;
     document.body.appendChild(bar);
+    // Barra movible: se arrastra desde cualquier parte que no sea un botón, select o input; la posición se recuerda.
+    bar.style.cursor = 'move';
+    if (S.selPos) {
+      const x = Math.min(Math.max(0, S.selPos.x), innerWidth - bar.offsetWidth), y = Math.min(Math.max(0, S.selPos.y), innerHeight - bar.offsetHeight);
+      Object.assign(bar.style, { left: x + 'px', top: y + 'px', bottom: 'auto', transform: 'none' });
+    }
+    bar.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button,select,input')) return;
+      e.preventDefault();
+      const r = bar.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+      Object.assign(bar.style, { left: r.left + 'px', top: r.top + 'px', bottom: 'auto', transform: 'none' });
+      const mover = ev => {
+        const x = Math.min(Math.max(0, ev.clientX - ox), innerWidth - r.width), y = Math.min(Math.max(0, ev.clientY - oy), innerHeight - r.height);
+        bar.style.left = x + 'px'; bar.style.top = y + 'px'; S.selPos = { x, y };
+      };
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+    });
     bar.querySelector('.cods').onclick = e => { const b = e.target.closest('button'); if (b) aplicarLote(b.dataset.c); };
     bar.querySelector('#selVaciar').onclick = () => { sel = new Set(); pintar(); };
   }
@@ -1485,7 +1502,7 @@ const CAMPOS = [
   ['sctr_pension', 'SCTR pensión', 'bool', 0], ['venc_sctr_pension', 'Vence SCTR pensión', 'date', 0], ['sctr_salud', 'SCTR salud', 'bool', 0], ['venc_sctr_salud', 'Vence SCTR salud', 'date', 0],
   ['vida_ley', 'Vida Ley', 'bool', 0], ['venc_vida_ley', 'Vence Vida Ley', 'date', 0],
   ['zapato_supervision', 'Zapato supervisión', 'text', 0], ['zapato_generico', 'Zapato genérico', 'text', 0], ['chaleco', 'Chaleco', 'TALLA', 0], ['polo', 'Polo', 'TALLA', 0],
-  ['pantalon', 'Pantalón', 'TALLA', 0], ['casco_color', 'Casco color', 'CASCO_COLOR', 0], ['tyvek', 'Tyvek', 'TALLA', 0], ['observacion', 'Observación', 'text', 0]];
+  ['pantalon', 'Pantalón', 'TALLA', 0], ['casco_color', 'Casco color', 'CASCO_COLOR', 0], ['tyvek', 'Tyvek', 'TALLA', 0], ['fotocheck_emision', 'Fotocheck: fecha de emisión', 'date', 0], ['fotocheck_caducidad', 'Fotocheck: fecha de caducidad', 'date', 0], ['observacion', 'Observación', 'text', 0]];
 
 async function editarPersonal(id) {
   const p = id ? S.pMap[id] : { estado: 'PROCESO', aportado_por: 'CONSORCIO', regimen: '14x7', turno_base: 'DIA' };
@@ -1629,8 +1646,9 @@ async function verFicha(id) {
       <div class="barra" style="margin-top:8px"><div><label>Mes que corresponde</label><input id="ajP" type="month" value="${hoy().slice(0, 7)}"></div>
         <div><label>Días (+ se le debe más, − ya pagados)</label><input id="ajD" type="number" step="0.5" size="6"></div>
         <div style="flex:1"><label>Motivo</label><input id="ajM" style="width:100%" placeholder="Ej: pagado en planilla"></div><button id="ajOk">Agregar ajuste</button></div>` : ''}
-    <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button></div>`);
+    <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button><button class="pri" id="bFotoM">Imprimir fotocheck de manejo</button></div>`);
   $('#bFoto').onclick = () => imprimirFotochecks([p]);
+  $('#bFotoM').onclick = () => imprimirManejo(S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(a => ({ p, a })));
   if ($('#fichaFotoIn')) $('#fichaFotoIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('#fichaFoto').innerHTML = '<div class="sinFoto">Subiendo…</div>';
