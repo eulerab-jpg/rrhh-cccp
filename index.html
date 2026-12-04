@@ -73,6 +73,7 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 .grilla th,.grilla td{padding:2px;border:1px solid #edf0ee;text-align:center;white-space:nowrap}
 .grilla td.nom,.grilla th.nom{text-align:left;position:sticky;left:0;background:#fff;z-index:3;min-width:230px;max-width:230px;overflow:hidden;text-overflow:ellipsis;padding:2px 6px}
 .grilla th.nom{z-index:4;background:#f7f8f8}
+.grilla th.acum,.grilla td.acum{background:#eef7f2;font-weight:600}
 .grilla td.d{width:30px;min-width:30px;cursor:default;font-weight:600}
 .grilla td.d.edit{cursor:pointer}
 .grilla td.d.prog{opacity:.42;outline:1px dashed #999;outline-offset:-3px}
@@ -1119,7 +1120,7 @@ async function vRoster(t) {
     const tot = {}; dias.forEach(d => tot[d] = { dia: 0, noche: 0 });
     let g = null, cuerpo = '';
     lista.forEach(p => {
-      if (p.grupo_roster !== g) { g = p.grupo_roster; cuerpo += `<tr class="grupo"><td class="nom">${esc(g)}</td><td colspan="${dias.length + 5}"></td></tr>`; }
+      if (p.grupo_roster !== g) { g = p.grupo_roster; cuerpo += `<tr class="grupo"><td class="nom">${esc(g)}</td><td colspan="${dias.length + 8}"></td></tr>`; }
       let trab = 0, noc = 0, dl = 0;
       const celdas = dias.map(d => {
         const r = ros[p.id + '|' + d]; const c = r?.codigo || ''; const k = S.codMap[c];
@@ -1132,12 +1133,13 @@ async function vRoster(t) {
       }).join('');
       const s = sal[p.id];
       cuerpo += `<tr><td class="nom" title="${esc(p.apellidos_nombres)} · ${esc(p.cargo)}">${esc(p.apellidos_nombres)}<br><small style="color:var(--suave)">${esc(p.cargo)}</small></td>${celdas}
-        <td class="num">${trab}</td><td class="num">${noc}</td><td class="num">${dl}</td><td>${s ? semaforo(s.saldo) : ''}</td><td>${chipRacha(s?.racha)}</td></tr>`;
+        <td class="num">${trab}</td><td class="num">${noc}</td><td class="num">${dl}</td>
+        <td class="num acum">${s ? s.trab : ''}</td><td class="num acum">${s ? s.ganados : ''}</td><td class="num acum">${s ? s.gozados : ''}</td><td class="acum">${s ? `<b>${s.saldo}</b> ${semaforo(s.saldo)}` : ''}</td><td>${chipRacha(s?.racha)}</td></tr>`;
     });
     const cab = dias.map(d => `<th class="${['sáb', 'dom'].includes(dsem(d)) ? 'fs' : ''} ${d === h ? 'hoy' : ''} ${dsem(d) === 'mié' ? 'cambio' : ''}" title="${dsem(d) === 'mié' ? 'Cambio de guardia' : ''}">${dsem(d).slice(0, 2)}<br>${d.slice(8)}</th>`).join('');
     const fDia = dias.map(d => `<td>${tot[d].dia || ''}</td>`).join(''), fNoc = dias.map(d => `<td>${tot[d].noche || ''}</td>`).join('');
-    $('#rCont').innerHTML = `<div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th>Trab.</th><th>Noch.</th><th>DL</th><th>Saldo</th><th>Racha</th></tr></thead>
-      <tbody>${cuerpo}<tr class="tot"><td class="nom">En mina · día</td>${fDia}<td colspan="5"></td></tr><tr class="tot"><td class="nom">En mina · noche</td>${fNoc}<td colspan="5"></td></tr></tbody></table></div>`;
+    $('#rCont').innerHTML = `<div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th title="Días trabajados en el mes">Trab. mes</th><th title="Noches en el mes">Noch. mes</th><th title="Descansos libres en el mes">DL mes</th><th class="acum" title="Días trabajados desde el inicio del saldo">Acum. trab.</th><th class="acum" title="Días trabajados ÷ 2">Acum. ganados</th><th class="acum" title="Días DL desde el inicio del saldo">Acum. gozados</th><th class="acum" title="Ganados + ajuste − gozados">Saldo acumulado</th><th title="Días seguidos trabajando hasta el último tareo">Días seguidos</th></tr></thead>
+      <tbody>${cuerpo}<tr class="tot"><td class="nom">En mina · día</td>${fDia}<td colspan="8"></td></tr><tr class="tot"><td class="nom">En mina · noche</td>${fNoc}<td colspan="8"></td></tr></tbody></table></div>`;
     const tbody = $('#rCont').querySelector('tbody');
 
     function celdasEntre(p1, d1, p2, d2) {
