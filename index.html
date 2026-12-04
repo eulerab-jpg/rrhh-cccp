@@ -85,6 +85,7 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 .grilla td.d.edit.selmodo{cursor:cell}
 .grilla tr.tot td{background:#f7f8f8;font-weight:600}
 .leyenda{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--suave);margin:8px 0}
+button.cargando{opacity:.75;cursor:wait}
 .selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 14px;z-index:70;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw}
 .selbar .cods{display:flex;flex-wrap:wrap;gap:4px}
 .selbar .cods button{padding:3px 8px;font-size:12px;font-weight:600;color:#fff;border:none;border-radius:5px}
@@ -490,6 +491,16 @@ const dsem = iso => DSEM[new Date(iso + 'T12:00:00Z').getUTCDay()];
 const esRes = () => S.rol === 'RESIDENTE';
 const puedeTarear = () => S.rol === 'RESIDENTE' || S.rol === 'ADMIN';
 let toastT;
+// Pone el botón en "Cargando…" (deshabilitado) y muestra un aviso hasta que la acción termina.
+async function conCarga(btn, fn, aviso = 'Cargando…') {
+  if (!btn || btn.disabled) return;
+  const txt = btn.textContent;
+  btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Cargando…';
+  toast(aviso);
+  try { return await fn(); }
+  catch (e) { toast(errMsg(e), true); }
+  finally { btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = txt; }
+}
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'hidden', err ? 6000 : 3000); }
 function modal(html) { $('#modalCont').innerHTML = html; $('#modal').classList.remove('hidden'); }
 function cerrarModal() { $('#modal').classList.add('hidden'); $('#modalCont').innerHTML = ''; }
@@ -566,7 +577,6 @@ function htmlFotocheck(p, qrImg, foto) {
 }
 // Fotocheck de AUTORIZACIÓN DE MANEJO: una tarjeta por autorización (equipo), fondo verde y letras blancas.
 function htmlFotocheckManejo(p, a) {
-  const vig = S.auto.filter(x => x.personal_id === p.id && estadoAut(x) !== 'VENCIDA').map(x => x.tipo_equipo);
   const f = iso => iso ? fmtF(iso) : '—';
   const foto = fotoCache[p.foto_path];
   const cab = '<div class="mz-hd"><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div></div>';
@@ -584,7 +594,7 @@ function htmlFotocheckManejo(p, a) {
   const reverso = `<div class="mz">${cab}
     <div class="mz-rb">
       <span>VEHÍCULOS</span>
-      <ul>${vig.length ? vig.map(v => `<li>${esc(v)}</li>`).join('') : '<li>—</li>'}</ul>
+      <ul><li>${esc(a.tipo_equipo)}</li></ul>
       <span>RESTRICCIONES</span><div class="mz-val">${esc(a.restricciones || '—')}</div>
     </div>
     <div class="mz-rf">FICHA: ${esc(p.codigo)}</div>
@@ -1066,7 +1076,7 @@ async function vRoster(t) {
     <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = programado (aún sin tareo) &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rMes').onchange = e => { S.mes = e.target.value; vRoster(); };
-  $('#rXls').onclick = () => S._rExp ? exportarRosterExcel(S._rExp) : toast('Espera a que cargue el roster.', true);
+  $('#rXls').onclick = e => S._rExp ? conCarga(e.currentTarget, () => exportarRosterExcel(S._rExp), 'Generando Excel…') : toast('Espera a que cargue el roster.', true);
   enlazarFiltros($('#view'), () => pintar());
   const [ros, sal] = await Promise.all([traerRoster(desde, hasta), calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
   if (!vigente(tk)) return;
@@ -1458,7 +1468,7 @@ async function vPanel(t) {
       <div class="panel"><h3>Documentos vencidos o por vencer</h3>
         ${docs.length ? `<table><thead><tr><th>Trabajador</th><th>Documento</th><th>Vence</th><th>Días</th></tr></thead><tbody>${docs.map(x => `<tr><td>${esc(x.p.apellidos_nombres)}</td><td>${x.t}</td><td>${fmtF(x.f)}</td><td><span class="chip ${x.d < 0 ? 'rojo' : 'naranja'}">${x.d < 0 ? 'Vencido hace ' + -x.d : 'En ' + x.d}</span></td></tr>`).join('')}</tbody></table>` : '<p>Nada por vencer.</p>'}</div>`;
     $('#pCont').querySelectorAll('th.ord').forEach(t => t.onclick = () => { orden = { k: t.dataset.k, dir: orden.k === t.dataset.k ? -orden.dir : -1 }; pintar(); });
-    $('#pCont').querySelectorAll('[data-ficha]').forEach(a => a.onclick = e => { e.preventDefault(); verFicha(Number(a.dataset.ficha)); });
+    $('#pCont').querySelectorAll('[data-ficha]').forEach(a => a.onclick = e => { e.preventDefault(); conCarga(a, () => verFicha(Number(a.dataset.ficha)), 'Cargando ficha…'); });
   }
   pintar();
 }
@@ -1485,8 +1495,8 @@ async function vPersonal(t) {
         <td>${p.foto_path ? '<span class="chip verde">Sí</span>' : '<span class="chip gris">falta</span>'}</td>
         <td style="white-space:nowrap"><button data-ficha="${p.id}">Ficha</button> ${puedeTarear() ? `<button data-edit="${p.id}">Editar</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div><p style="color:var(--suave);font-size:12px">${lista.length} trabajadores con los filtros actuales.</p>`;
-    $('#peCont').querySelectorAll('[data-ficha]').forEach(b => b.onclick = () => verFicha(Number(b.dataset.ficha)));
-    $('#peCont').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editarPersonal(Number(b.dataset.edit)));
+    $('#peCont').querySelectorAll('[data-ficha]').forEach(b => b.onclick = () => conCarga(b, () => verFicha(Number(b.dataset.ficha)), 'Cargando ficha…'));
+    $('#peCont').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => conCarga(b, () => editarPersonal(Number(b.dataset.edit)), 'Cargando edición…'));
   }
   pintar();
 }
@@ -1649,7 +1659,7 @@ async function verFicha(id) {
         <div><label>Días (+ se le debe más, − ya pagados)</label><input id="ajD" type="number" step="0.5" size="6"></div>
         <div style="flex:1"><label>Motivo</label><input id="ajM" style="width:100%" placeholder="Ej: pagado en planilla"></div><button id="ajOk">Agregar ajuste</button></div>` : ''}
     <div class="acciones"><button onclick="cerrarModal()">Cerrar</button><button class="pri" id="bFoto">Imprimir fotocheck</button></div>`);
-  $('#bFoto').onclick = () => imprimirFotochecks([p]);
+  $('#bFoto').onclick = e => conCarga(e.currentTarget, () => imprimirFotochecks([p]), 'Preparando fotocheck…');
   if ($('#fichaFotoIn')) $('#fichaFotoIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('#fichaFoto').innerHTML = '<div class="sinFoto">Subiendo…</div>';
@@ -1668,14 +1678,14 @@ async function verFicha(id) {
     const { error } = await sb.from('asignaciones').delete().eq('id', Number(b.dataset.qasig));
     if (error) { toast(errMsg(error), true); return; } toast('Asignación quitada.'); await cargarBase(); verFicha(id);
   });
-  if ($('#fcOk')) $('#fcOk').onclick = async () => {
+  if ($('#fcOk')) $('#fcOk').onclick = e => conCarga(e.currentTarget, async () => {
     const fotocheck_emision = $('#fcE').value || null, fotocheck_caducidad = $('#fcC').value || null;
     if (fotocheck_emision && fotocheck_caducidad && fotocheck_caducidad < fotocheck_emision) { toast('La caducidad no puede ser anterior a la emisión.', true); return; }
     const { error } = await sb.from('personal').update({ fotocheck_emision, fotocheck_caducidad }).eq('id', id);
     if (error) { toast(errMsg(error), true); return; }
     toast('Fechas del fotocheck guardadas.'); await cargarBase(); verFicha(id);
-  };
-  if ($('#autOk')) $('#autOk').onclick = async () => {
+  }, 'Guardando fechas…');
+  if ($('#autOk')) $('#autOk').onclick = e => conCarga(e.currentTarget, async () => {
     const tipo_equipo = $('#autT').value.trim().toUpperCase(), expedicion = $('#autE').value, caducidad = $('#autC').value, observacion = $('#autO').value.trim() || null;
     const licencia = $('#autL').value.trim().toUpperCase() || null, categoria_licencia = $('#autK').value.trim().toUpperCase() || null, restricciones = $('#autR').value.trim().toUpperCase() || null;
     if (!tipo_equipo || !expedicion || !caducidad) { toast('Indica equipo, fecha de expedición y fecha de caducidad.', true); return; }
@@ -1683,14 +1693,16 @@ async function verFicha(id) {
     const { error } = await sb.from('autorizaciones_manejo').insert({ personal_id: id, tipo_equipo, expedicion, caducidad, observacion, licencia, categoria_licencia, restricciones });
     if (error) { toast(errMsg(error), true); return; }
     toast('Autorización registrada.'); await cargarBase(); verFicha(id);
-  };
+  }, 'Guardando autorización…');
   document.querySelectorAll('[data-qaut]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Quitar esta autorización de manejo?')) return;
     const { error } = await sb.from('autorizaciones_manejo').delete().eq('id', Number(b.dataset.qaut));
     if (error) { toast(errMsg(error), true); return; } toast('Autorización quitada.'); await cargarBase(); verFicha(id);
   });
   document.querySelectorAll('[data-pman]').forEach(b => b.onclick = () => {
-    const a = S.auto.find(x => x.id === Number(b.dataset.pman)); if (a) imprimirManejo([{ p: S.pMap[a.personal_id], a }]);
+    const a = S.auto.find(x => x.id === Number(b.dataset.pman)); if (!a) return;
+    if (estadoAut(a) === 'VENCIDA' && !confirm('Esta autorización está vencida. ¿Imprimir igual?')) return;
+    conCarga(b, () => imprimirManejo([{ p: S.pMap[a.personal_id], a }]), 'Preparando fotocheck de manejo…');
   });
   if ($('#ajOk')) $('#ajOk').onclick = async () => {
     const dias = Number($('#ajD').value), motivo = $('#ajM').value.trim(), periodo = $('#ajP').value;
