@@ -1154,6 +1154,15 @@ async function vRoster(t) {
   if (S._rosterMouseUp) document.removeEventListener('mouseup', S._rosterMouseUp);
   S._rosterMouseUp = () => { dragging = false; };
   document.addEventListener('mouseup', S._rosterMouseUp);
+  // Teclado con la selección activa: Suprimir borra las celdas seleccionadas; Esc cancela la selección.
+  if (S._rosterKey) document.removeEventListener('keydown', S._rosterKey);
+  S._rosterKey = e => {
+    if (!sel.size || !document.getElementById('selBar') || !$('#rCont')?.isConnected) return;
+    if (e.target.closest?.('input,select,textarea,[contenteditable]')) return;
+    if (e.key === 'Delete' || e.key === 'Supr') { e.preventDefault(); aplicarLote(''); }
+    else if (e.key === 'Escape') { e.preventDefault(); sel = new Set(); marcarSel(); }
+  };
+  document.addEventListener('keydown', S._rosterKey);
 
   function pintar() {
     const fp = Number(S.f.proyecto) || 0;
@@ -1229,7 +1238,7 @@ async function vRoster(t) {
       ${esRes() ? `<select id="selDest"><option value="programacion" ${defDest === 'programacion' ? 'selected' : ''}>Programación</option><option value="tareo" ${defDest === 'tareo' ? 'selected' : ''}>Tareo real</option></select>` : '<span style="color:var(--suave);font-size:12px">Se guarda como tareo real</span>'}
       <div class="cods">${S.cod.map(c => `<button data-c="${c.codigo}" style="background:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}
       <button data-c="" style="background:#fff;color:var(--rojo);border:1px solid #f0c4c4">Borrar</button></div>
-      <button id="selVaciar">Vaciar</button>`;
+      <button id="selCancelar" title="Cancelar selección (Esc)" style="background:#fff;color:var(--suave);border:1px solid var(--borde)">✕ Cancelar</button>`;
     document.body.appendChild(bar);
     // Barra movible: se arrastra desde cualquier parte que no sea un botón, select o input; la posición se recuerda.
     bar.style.cursor = 'move';
@@ -1250,7 +1259,7 @@ async function vRoster(t) {
       addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
     });
     bar.querySelector('.cods').onclick = e => { const b = e.target.closest('button'); if (b) aplicarLote(b.dataset.c); };
-    bar.querySelector('#selVaciar').onclick = () => { sel = new Set(); pintar(); };
+    bar.querySelector('#selCancelar').onclick = () => { sel = new Set(); marcarSel(); };
   }
 
   async function aplicarLote(codigo) {
