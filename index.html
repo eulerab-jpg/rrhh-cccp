@@ -496,7 +496,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 
 const S = { user: null, rol: null, nombre: '', cfg: {}, cod: [], codMap: {}, cargos: [], listas: {}, personal: [], pMap: {},
   proyectos: [], prMap: {}, principal: null, asig: [], auto: [],
-  f: { estado: 'ACT+PROC', proyecto: '', funcion: '', categoria: [], aportado_por: [], area: [], grupo_roster: '', cargo: [], turno_base: [], q: '', semaforo: '' },
+  f: { estado: 'ACT+PROC', proyecto: '', funcion: '', categoria: [], aportado_por: [], grupo_roster: [], cargo: [], turno_base: [], q: '', semaforo: '' },
   vista: 'tareo', mes: null };
 
 /* ---------------- utilidades ---------------- */
@@ -816,7 +816,36 @@ async function cargarBase() {
   S.cod = cod.data.filter(c => c.activo); S.codMap = Object.fromEntries(cod.data.map(c => [c.codigo, c]));
   S.cargos = car.data; S.listas = {};
   lis.data.forEach(l => (S.listas[l.tipo] ??= []).push(l.valor));
+  aplicarEstructura(S.cargos); aplicarEstructura(per);
+  per.sort((x, y) => x.orden_grupo - y.orden_grupo || x.orden_cargo - y.orden_cargo || x.apellidos_nombres.localeCompare(y.apellidos_nombres));
   S.personal = per; S.pMap = Object.fromEntries(per.map(p => [p.id, p]));
+}
+
+/* Estructura de áreas del roster: orden de los grupos y qué cargos van en cada uno.
+   Los grupos con null toman sus cargos de la base de datos (cargos.grupo_roster).
+   Un cargo nuevo que no esté en la lista queda en su grupo de la base, después de los listados. */
+const ESTRUCTURA = [
+  ['RESIDENCIA', ['INGENIERO RESIDENTE', 'ASISTENTE DE RESIDENTE']],
+  ['OFICINA TÉCNICA', ['INGENIERO DE OFICINA TÉCNICA']],
+  ['SEGURIDAD', null], ['ADMINISTRACIÓN', null], ['MECÁNICA', null], ['TOPOGRAFÍA', null],
+  ['PRODUCCIÓN', ['INGENIERO DE PRODUCCIÓN', 'CAPATAZ']],
+  ['VOLQUETES', null], ['EXCAVADORAS', null],
+  ['MOTONIVELADORA Y RODILLO', ['OPERADOR DE MOTONIVELADORA', 'OPERADOR DE RODILLO']],
+  ['CISTERNA DE AGUA Y COMBUSTIBLE', ['OPERADOR DE CISTERNA DE AGUA', 'OPERADOR DE CISTERNA DE COMBUSTIBLE']],
+  ['CAMIONETA Y MINIBUS', ['CONDUCTOR DE CAMIONETA Y MINIBUS']],
+  ['PISO', ['OFICIAL DE PISO', 'AYUDANTE DE PISO', 'VIGILANTE']]];
+const RENOMBRE_GRUPO = { 'COMPACTACIÓN': 'MOTONIVELADORA Y RODILLO', 'EQUIPOS DE APOYO': 'CISTERNA DE AGUA Y COMBUSTIBLE' };
+function aplicarEstructura(filas) {
+  const porCargo = {}, ordenGrupo = {};
+  ESTRUCTURA.forEach(([g, cargos], i) => { ordenGrupo[g] = i + 1; (cargos || []).forEach((c, k) => porCargo[c] = [g, k + 1]); });
+  filas.forEach(r => {
+    const fijo = porCargo[r.cargo];
+    const g = fijo ? fijo[0] : (RENOMBRE_GRUPO[r.grupo_roster] || r.grupo_roster);
+    const oc = r.orden_cargo ?? r.orden ?? 999;
+    r.grupo_roster = g;
+    r.orden_grupo = ordenGrupo[g] ?? 100 + (r.orden_grupo ?? 0);
+    if ('orden_cargo' in r) r.orden_cargo = fijo ? fijo[1] : 100 + oc;
+  });
 }
 
 const VISTAS = [
@@ -848,7 +877,7 @@ function ir(v) {
 }
 
 /* ---------------- filtros dinámicos ---------------- */
-const FILTROS = [['estado', 'Estado'], ['categoria', 'Categoría'], ['aportado_por', 'Aportado por'], ['area', 'Área'], ['cargo', 'Cargo'], ['turno_base', 'Turno base']];
+const FILTROS = [['estado', 'Estado'], ['categoria', 'Categoría'], ['aportado_por', 'Aportado por'], ['grupo_roster', 'Área'], ['cargo', 'Cargo'], ['turno_base', 'Turno base']];
 function htmlFiltros(extra = '') {
   const opciones = campo => {
     if (campo === 'proyecto') return `<option value="">Todos</option>` + S.proyectos.filter(p => p.estado === 'ACTIVO').map(p => `<option value="${p.id}">${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join('');
@@ -863,8 +892,9 @@ function htmlFiltros(extra = '') {
     `<div><label>Buscar</label><input data-f="q" placeholder="Nombre o DNI" size="14"></div>` + extra;
 }
 // Filtros de selección múltiple: S.f[campo] guarda un arreglo de valores (vacío = todos)
-const MULTI = ['categoria', 'aportado_por', 'area', 'cargo', 'turno_base'];
-const valoresDe = campo => [...new Set(S.personal.map(p => p[campo]).filter(Boolean))].sort();
+const MULTI = ['categoria', 'aportado_por', 'grupo_roster', 'cargo', 'turno_base'];
+// Área y cargo salen en el orden de la estructura (S.personal ya viene ordenado); el resto, alfabético
+const valoresDe = campo => { const v = [...new Set(S.personal.map(p => p[campo]).filter(Boolean))]; return ['grupo_roster', 'cargo'].includes(campo) ? v : v.sort(); };
 function textoMulti(sel) { return sel.length ? (sel.length === 1 ? sel[0] : `${sel.length} seleccionados`) : 'Todos'; }
 function htmlMulti(c, t, vals) {
   const sel = S.f[c] || [];
