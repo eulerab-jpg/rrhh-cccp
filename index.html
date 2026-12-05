@@ -72,9 +72,12 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 /* grilla roster */
 .grilla{font-size:12px}
 .grilla th,.grilla td{padding:2px;border:1px solid #edf0ee;text-align:center;white-space:nowrap}
-.grilla td.nom,.grilla th.nom{text-align:left;position:sticky;left:0;background:#fff;z-index:3;min-width:230px;max-width:230px;overflow:hidden;text-overflow:ellipsis;padding:2px 6px}
+.grilla td.nom,.grilla th.nom{text-align:left;position:sticky;left:0;background:#fff;z-index:3;min-width:200px;max-width:200px;overflow:hidden;text-overflow:ellipsis;padding:2px 6px}
 .grilla th.nom{z-index:4;background:#f7f8f8}
-.grilla th.acum,.grilla td.acum{background:#eef7f2;font-weight:600}
+.grilla th.acum,.grilla td.acum{background:#eef7f2;font-weight:600;padding:2px 3px}
+.grilla td.acum .chip{font-size:11px;padding:1px 5px}
+.grilla .proy-f{font-size:9px;color:#555}
+.nota-roster{font-size:12px;color:var(--suave);margin:2px 0 6px}
 .grilla td.d{width:30px;min-width:30px;cursor:default;font-weight:600}
 .grilla td.d.edit{cursor:pointer}
 .grilla td.d.prog{opacity:.42;outline:1px dashed #999;outline-offset:-3px}
@@ -1136,13 +1139,21 @@ async function vRoster(t) {
         return `<td class="${cls}" data-p="${p.id}" data-d="${d}"${tip} style="${k ? `background:${k.color};color:#fff` : ''}">${esc(c)}</td>`;
       }).join('');
       const s = sal[p.id];
+      // proyección: saldo acumulado + programación posterior a hoy, hasta el último día programado del mes
+      let proy = null;
+      if (s) {
+        const fac = Number(S.cfg.factor_libre || 0.5); let acc = 0, hasta = null;
+        dias.forEach(d => { if (d <= h) return; const k = S.codMap[ros[p.id + '|' + d]?.codigo]; if (!k) return;
+          hasta = d; acc += Number(k.dia_trabajado) * fac - (k.es_libre ? 1 : 0); });
+        proy = { saldo: +(s.saldo + acc).toFixed(2), hasta: hasta ? `${hasta.slice(8)}/${hasta.slice(5, 7)}` : '—' };
+      }
       cuerpo += `<tr><td class="nom" title="${esc(p.apellidos_nombres)} · ${esc(p.cargo)}">${esc(p.apellidos_nombres)}<br><small style="color:var(--suave)">${esc(p.cargo)}</small></td>${celdas}
         <td class="num">${trab}</td><td class="num">${noc}</td><td class="num">${dl}</td>
-        <td class="num acum">${s ? s.trab : ''}</td><td class="num acum">${s ? s.ganados : ''}</td><td class="num acum">${s ? s.gozados : ''}</td><td class="acum">${s ? `<b>${s.saldo}</b> ${semaforo(s.saldo)}` : ''}</td><td>${chipRacha(s?.racha)}</td></tr>`;
+        <td class="num acum">${s ? s.trab : ''}</td><td class="num acum">${s ? s.ganados : ''}</td><td class="num acum">${s ? s.gozados : ''}</td><td class="acum">${s ? semaforo(s.saldo) : ''}</td><td class="acum">${proy ? `${semaforo(proy.saldo)}<br><small class="proy-f">al ${proy.hasta}</small>` : ''}</td></tr>`;
     });
     const cab = dias.map(d => `<th class="${['sáb', 'dom'].includes(dsem(d)) ? 'fs' : ''} ${d === h ? 'hoy' : ''} ${dsem(d) === 'mié' ? 'cambio' : ''}" title="${dsem(d) === 'mié' ? 'Cambio de guardia' : ''}">${dsem(d).slice(0, 2)}<br>${d.slice(8)}</th>`).join('');
     const fDia = dias.map(d => `<td>${tot[d].dia || ''}</td>`).join(''), fNoc = dias.map(d => `<td>${tot[d].noche || ''}</td>`).join('');
-    $('#rCont').innerHTML = `<div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th title="Días trabajados en el mes">Trab. mes</th><th title="Noches en el mes">Noch. mes</th><th title="Descansos libres en el mes">DL mes</th><th class="acum" title="Días trabajados desde el inicio del saldo">Acum. trab.</th><th class="acum" title="Días trabajados ÷ 2">Acum. ganados</th><th class="acum" title="Días DL desde el inicio del saldo">Acum. gozados</th><th class="acum" title="Ganados + ajuste − gozados">Saldo acumulado</th><th title="Días seguidos trabajando hasta el último tareo">Días seguidos</th></tr></thead>
+    $('#rCont').innerHTML = `<p class="nota-roster">Acum. = desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')} hasta hoy · Saldo proy. = saldo acumulado + días programados hasta el último día programado del mes · Días seguidos (en Panel y ficha) = días trabajados seguidos hasta el último tareo.</p><div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th title="Días trabajados en el mes">Trab.</th><th title="Noches en el mes">Noch.</th><th title="Descansos libres (DL) en el mes">DL</th><th class="acum" title="Días trabajados acumulados desde el inicio del saldo, hasta hoy">Trab. acum.</th><th class="acum" title="Libres ganados acumulados (días trabajados ÷ 2)">Ganados</th><th class="acum" title="Libres gozados acumulados (DL)">Gozados</th><th class="acum" title="Semáforo del saldo acumulado hasta hoy">Saldo</th><th class="acum" title="Saldo proyectado: saldo acumulado + días programados hasta el último día programado del mes">Saldo proy.</th></tr></thead>
       <tbody>${cuerpo}<tr class="tot"><td class="nom">En mina · día</td>${fDia}<td colspan="8"></td></tr><tr class="tot"><td class="nom">En mina · noche</td>${fNoc}<td colspan="8"></td></tr></tbody></table></div>`;
     const tbody = $('#rCont').querySelector('tbody');
 
@@ -1674,7 +1685,7 @@ async function editarPersonal(id) {
 
 async function verFicha(id) {
   const p = S.pMap[id]; if (!p) return;
-  const qrImg = qrDe(p);
+  const qrImg = barraDe(p.dni);
   const foto = await urlFoto(p);
   const asigs = S.asig.filter(a => a.personal_id === id).sort((a, b) => b.desde.localeCompare(a.desde));
   const autos = S.auto.filter(a => a.personal_id === id).sort((a, b) => a.tipo_equipo.localeCompare(b.tipo_equipo) || b.caducidad.localeCompare(a.caducidad));
@@ -1705,7 +1716,7 @@ async function verFicha(id) {
       <div style="text-align:center">
         <div id="fichaFoto">${foto ? `<img class="fotoFicha" src="${foto}">` : '<div class="sinFoto">Sin foto</div>'}</div>
         ${puedeTarear() ? '<label style="display:inline-block;margin-bottom:8px"><span style="text-decoration:underline;cursor:pointer;color:var(--verde2)">Subir o cambiar foto</span><input type="file" id="fichaFotoIn" accept="image/png,image/jpeg" style="display:none"></label>' : ''}
-        <div><img src="${qrImg}" alt="QR" style="width:120px"><br><small>${esc(p.codigo)}</small></div></div>
+        <div><img src="${qrImg}" alt="Código de barras" style="width:160px;height:48px;object-fit:fill;background:#fff"><br><small>${esc(p.codigo)} · DNI ${esc(p.dni)}</small></div></div>
     </div>
     ${S.proyectos.length > 1 || asigs.length ? `<h3 style="font-size:14px;margin:14px 0 6px">Asignación a proyectos</h3>
       ${asigs.length ? `<table><thead><tr><th>Proyecto</th><th>Desde</th><th>Hasta</th><th>Observación</th><th></th></tr></thead><tbody>${asigs.map(a => `<tr><td>${chipProy(a.proyecto_id)} ${esc(S.prMap[a.proyecto_id]?.nombre || '')}</td><td>${fmtF(a.desde)}</td><td>${a.hasta ? fmtF(a.hasta) : 'sin fecha fin'}</td><td>${esc(a.observacion || '')}</td>
