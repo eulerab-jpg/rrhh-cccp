@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 :root{--verde:#018e64;--verde2:#0b6b4f;--celeste:#91d3ee;--gris:#f3f5f4;--borde:#d9dedb;--txt:#1d2421;--suave:#68736e;--rojo:#c62828;--naranja:#ef6c00;--azul:#1a237e}
 *{box-sizing:border-box}
@@ -117,7 +118,7 @@ button.cargando{opacity:.75;cursor:wait}
 .fotocheck .fc-dni{font-size:9pt;font-weight:700;margin-top:.8mm}
 .fotocheck .fc-band{width:100%;background:#018e64;color:#fff;font-size:6.8pt;font-weight:700;padding:1mm 1.5mm;margin-top:1mm;line-height:1.15;box-sizing:border-box}
 .fotocheck .fc-emp{margin-top:1.2mm;border:0.4mm solid #000;background:#f5a300;font-size:6pt;font-weight:700;padding:.8mm 1.5mm;line-height:1.1;width:44mm;box-sizing:border-box}
-.fotocheck .fc-qr{width:19mm;margin-top:1.5mm}
+.fotocheck .fc-bar{width:40mm;height:9mm;margin-top:1.5mm;object-fit:fill}
 .fotocheck .fc-sup{position:absolute;right:3mm;bottom:1.5mm;font-size:5pt}
 .fotocheck.fc-reverso{align-items:stretch;text-align:left;padding:3mm 3mm 0;box-sizing:border-box}
 .fotocheck.fc-reverso .fc-ref{font-size:5pt;text-align:right}
@@ -129,33 +130,31 @@ button.cargando{opacity:.75;cursor:wait}
 .fotocheck.fc-reverso .fc-pie-verde{position:absolute;left:0;right:0;bottom:0;height:6mm;background:#018e64}
 #imprimir .hoja{display:flex;flex-direction:column;gap:5mm}
 #imprimir .par{display:flex;gap:6mm;justify-content:center;align-items:flex-start;page-break-inside:avoid;break-inside:avoid}
-.mz{width:86mm;height:54mm;position:relative;overflow:hidden;background:#0d7a43;color:#fff;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #063d22;border-radius:2mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.mz .mz-hd{position:absolute;left:0;right:0;top:0;height:14mm;background:#075a31;text-align:left;padding:2mm 3mm 0 24mm;box-sizing:border-box;border-bottom:0.3mm solid #fff}
-.mz .mz-emp{font-size:5.8pt;font-weight:700;letter-spacing:.2mm;margin-top:.6mm}
-.mz .mz-area{font-size:5.8pt;font-weight:700;letter-spacing:.2mm;margin-top:.4mm}
-.mz .mz-tt{font-size:8.5pt;font-weight:700;letter-spacing:.2mm}
-.mz .mz-foto{position:absolute;left:5mm;top:16mm;width:19mm;height:24mm;object-fit:cover;border:0.4mm solid #fff;background:#fff;color:#555;font-size:6pt;display:flex;align-items:center;justify-content:center}
-.mz .mz-datos{position:absolute;left:28mm;top:15.5mm;width:54mm;line-height:1.05}
-.mz .mz-datos div{margin-bottom:1.7mm}
-.mz .mz-datos span{display:block;font-size:4.8pt;letter-spacing:.2mm}
-.mz .mz-datos b{display:block;font-size:7.2pt}
-.mz .mz-two{display:flex;gap:6mm}
-.mz .mz-logo{position:absolute;left:3mm;top:2mm;width:18mm;height:10mm;background:#fff;border-radius:1mm;padding:.5mm;box-sizing:border-box;object-fit:contain}
-.mz .mz-rb{position:absolute;left:6mm;right:6mm;top:16mm;line-height:1.15}
-.mz .mz-rb span{display:block;font-size:5pt;letter-spacing:.2mm;margin-top:2.5mm}
-.mz .mz-rb span:first-child{margin-top:0}
-.mz .mz-rb ul{margin:0.8mm 0 0 0;padding:0;list-style:none;font-size:8pt;font-weight:700}
-.mz .mz-rb .mz-val{font-size:7.5pt;font-weight:700;margin-top:0.8mm}
-.mz .mz-rf{position:absolute;left:6mm;bottom:3mm;font-size:6.5pt;font-weight:700}
-.mz .mz-ref{position:absolute;right:4mm;bottom:3mm;font-size:5pt;opacity:.9}
-.mz .mz-tipos{position:absolute;left:28mm;right:4mm;bottom:3mm;display:flex;gap:1.5mm}
-.mz .mz-area-foto{position:absolute;left:3mm;width:22mm;top:41.5mm;text-align:center;font-size:5.8pt;font-weight:700;line-height:1.2;letter-spacing:.2mm}
-.mz .mz-tipo{flex:1;border:0.4mm solid #fff;font-size:5.5pt;font-weight:700;padding:1mm 1mm;display:flex;align-items:center;gap:1.5mm;border-radius:0.8mm}
-.mz .mz-tipo.on{background:#fff;color:#0d7a43}
-.mz .mz-chk{display:inline-block;width:3.2mm;height:3.2mm;border:0.3mm solid currentColor;text-align:center;line-height:3.2mm;font-size:5pt;flex:none}
-.mz .mz-rb span{display:block;font-size:5pt;letter-spacing:.2mm;margin-top:2.5mm}
-.mz .mz-rb span:first-child{margin-top:0}
-.mz .mz-rb .mz-val{font-size:8pt;font-weight:700;margin-top:0.6mm}
+.ma-card{width:86mm;height:54mm;position:relative;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;border:0.3mm solid #000;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid}
+.ma-card .ma-um{position:absolute;left:4mm;top:3mm;font-size:8pt;font-weight:700}
+.ma-card .ma-dni0{position:absolute;left:4mm;top:8mm;font-size:6.5pt}
+.ma-card .ma-tt{position:absolute;left:26mm;right:3mm;top:3mm;font-size:9pt;font-weight:700;text-align:center;padding-bottom:1mm;border-bottom:0.3mm solid #000}
+.ma-card .ma-foto{position:absolute;left:4mm;top:14mm;width:20mm;height:25mm;object-fit:cover;border:0.3mm solid #000}
+.ma-card .ma-sinfoto{display:flex;align-items:center;justify-content:center;font-size:6pt;color:#555}
+.ma-card .ma-campos{position:absolute;left:27mm;right:3mm;top:14mm}
+.ma-card .ma-f{display:flex;align-items:baseline;gap:1.2mm;margin-bottom:1.6mm;font-size:5.5pt;font-weight:700}
+.ma-card .ma-f span{white-space:nowrap}
+.ma-card .ma-f b{flex:1;font-size:7pt;line-height:1.1}
+.ma-card .ma-f i{font-style:normal;font-size:7pt;font-weight:700}
+.ma-card .ma-fe{position:absolute;top:37mm;width:28mm}
+.ma-card .ma-fe small{display:block;font-size:5.5pt;font-weight:700}
+.ma-card .ma-fe b{display:block;font-size:8pt;font-weight:700}
+.ma-card .ma-area{position:absolute;left:4mm;top:42mm;width:22mm;font-size:6pt;font-weight:700;line-height:1.2}
+.ma-card .ma-bar{position:absolute;left:27mm;top:42mm;width:36mm;height:9mm;object-fit:fill}
+.ma-card .ma-logo{position:absolute;right:3mm;top:40mm;width:17mm;height:12mm;object-fit:contain}
+.ma-card.ma-rev{padding:2.5mm 3mm;box-sizing:border-box}
+.ma-card .ma-ref{text-align:right;font-size:5pt;padding-bottom:1.5mm;border-bottom:0.3mm solid #000}
+.ma-card .ma-lin{display:flex;justify-content:space-between;font-size:6.5pt;font-weight:700;margin-top:2.6mm}
+.ma-card .ma-val{font-size:8pt;font-weight:700;min-height:4mm;margin-top:.6mm}
+.ma-card .ma-pie{position:absolute;left:3mm;right:3mm;bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end}
+.ma-card .ma-cad{text-align:right;font-size:6.5pt;font-weight:700}
+.ma-card .ma-cad b{display:block;font-size:8pt}
+.ma-card .ma-sello{width:40mm;height:14mm}
 .fotoFicha{width:120px;height:144px;object-fit:cover;border:1px solid var(--borde);border-radius:6px;display:block;margin:0 auto 6px}
 .sinFoto{width:120px;height:144px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;margin:0 auto 6px}
 header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
@@ -567,6 +566,13 @@ async function subirFoto(p, file) {
   const { error: e2 } = await sb.from('personal').update({ foto_path: path }).eq('id', p.id); if (e2) throw e2;
   delete fotoCache[path]; p.foto_path = path;
 }
+// Código de barras Code 128 (DNI) como imagen; si la librería no cargó, devuelve vacío.
+function barraDe(texto) {
+  if (typeof JsBarcode === 'undefined') return '';
+  const c = document.createElement('canvas');
+  JsBarcode(c, String(texto || '0'), { format: 'CODE128', displayValue: false, margin: 0, height: 60, width: 2 });
+  return c.toDataURL('image/png');
+}
 function htmlFotocheck(p, qrImg, foto) {
   // Diseño según el modelo FOTOCHECK (OCP-SGI-FOR01): anverso y reverso.
   const f2 = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -579,7 +585,7 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-dni">${esc(p.dni)}</div>
     <div class="fc-band">${esc(p.apellidos_nombres)}</div>
     <div class="fc-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div>
-    <img class="fc-qr" src="${qrImg}">
+    <img class="fc-bar" src="${qrImg}">
     <div class="fc-sup">SUPERFICIE</div></div>`;
   const reverso = `<div class="fotocheck fc-reverso"><div class="fc-ref">OCP-SGI-FOR01</div>
     <div class="fc-unidad">UNIDAD MINERA COBRIZA</div>
@@ -591,34 +597,32 @@ function htmlFotocheck(p, qrImg, foto) {
     <div class="fc-pie-verde"></div></div>`;
   return anverso + reverso;
 }
-// Fotocheck de AUTORIZACIÓN DE MANEJO: una tarjeta por autorización (equipo), fondo verde y letras blancas.
+// Fotocheck de AUTORIZACIÓN DE MANEJO: formato OCP (OCP-SGI-FOR01), fondo blanco, una tarjeta por autorización.
 function htmlFotocheckManejo(p, a) {
   const f = iso => iso ? fmtF(iso) : '—';
   const foto = fotoCache[p.foto_path];
   const vehiculo = esVehiculo(a.tipo_equipo);
-  const cab = `<div class="mz-hd"><img class="mz-logo" src="${LOGO_CCCP}"><div class="mz-tt">AUTORIZACIÓN DE MANEJO</div><div class="mz-emp">CONSORCIO COBRIZA CORIS PAMPALCA</div></div>`;
-  const anverso = `<div class="mz">${cab}
-    ${foto ? `<img class="mz-foto" src="${foto}">` : '<div class="mz-foto">FOTO</div>'}
-    <div class="mz-area-foto">INGENIERÍA Y PROYECTOS</div>
-    <div class="mz-datos">
-      <div class="mz-two"><div><span>Nº LICENCIA</span><b>${esc(a.licencia || '—')}</b></div><div><span>CATEGORÍA</span><b>${esc(a.categoria_licencia || '—')}</b></div></div>
-      <div><span>APELLIDOS Y NOMBRES</span><b>${esc(p.apellidos_nombres)}</b></div>
-      <div class="mz-two"><div><span>DNI Nº</span><b>${esc(p.dni)}</b></div><div><span>EQUIPO</span><b>${esc(a.tipo_equipo)}</b></div></div>
-      <div class="mz-two"><div><span>EXPEDICIÓN</span><b>${f(a.expedicion)}</b></div><div><span>CADUCA</span><b>${f(a.caducidad)}</b></div></div>
+  const anverso = `<div class="ma-card">
+    <div class="ma-um">UM COBRIZA</div><div class="ma-dni0">${esc(p.dni)}</div>
+    <div class="ma-tt">AUTORIZACIÓN DE MANEJO</div>
+    ${foto ? `<img class="ma-foto" src="${foto}">` : '<div class="ma-foto ma-sinfoto">FOTO</div>'}
+    <div class="ma-campos">
+      <div class="ma-f"><span>Nº LICENCIA :</span><b>${esc(a.licencia || '—')}</b><i>${esc(a.categoria_licencia || '')}</i></div>
+      <div class="ma-f"><span>APELLIDOS Y NOMBRES :</span><b>${esc(p.apellidos_nombres)}</b></div>
+      <div class="ma-f"><span>DNI Nº :</span><b>${esc(p.dni)}</b><i>${esc(p.grupo_sanguineo || '')}</i></div>
     </div>
-    <div class="mz-tipos">
-      <div class="mz-tipo ${vehiculo ? 'on' : ''}"><span class="mz-chk">${vehiculo ? '✔' : ''}</span>VEHÍCULOS</div>
-      <div class="mz-tipo ${!vehiculo ? 'on' : ''}"><span class="mz-chk">${!vehiculo ? '✔' : ''}</span>EQUIPOS PESADOS</div>
-    </div>
+    <div class="ma-fe" style="left:30mm"><small>EXPEDICIÓN</small><b>${f(a.expedicion)}</b></div>
+    <div class="ma-fe" style="left:58mm"><small>CADUCA</small><b>${f(a.caducidad)}</b></div>
+    <div class="ma-area">INGENIERÍA Y PROYECTOS</div>
+    <img class="ma-bar" src="${barraDe(p.dni)}">
+    <img class="ma-logo" src="${LOGO_CCCP}">
   </div>`;
-  const reverso = `<div class="mz">${cab}
-    <div class="mz-rb">
-      <span>TIPO DE AUTORIZACIÓN</span><div class="mz-val">${vehiculo ? 'VEHÍCULOS' : 'EQUIPOS PESADOS'}</div>
-      <span>EQUIPO AUTORIZADO</span><div class="mz-val">${esc(a.tipo_equipo)}</div>
-      <span>RESTRICCIONES</span><div class="mz-val">${esc(a.restricciones || '—')}</div>
-    </div>
-    <div class="mz-rf">FICHA: ${esc(p.codigo)}</div>
-    <div class="mz-ref">OCP-SGI-FOR11</div>
+  const reverso = `<div class="ma-card ma-rev">
+    <div class="ma-ref">OCP-SGI-FOR01</div>
+    <div class="ma-lin"><span>VEHÍCULOS:</span></div><div class="ma-val">${vehiculo ? esc(a.tipo_equipo) : ''}</div>
+    <div class="ma-lin"><span>EQ. PESADO:</span></div><div class="ma-val">${!vehiculo ? esc(a.tipo_equipo) : ''}</div>
+    <div class="ma-lin"><span>RESTRICCIONES:</span><span>FICHA: ${esc(p.codigo)}</span></div><div class="ma-val">${esc(a.restricciones || '')}</div>
+    <div class="ma-pie"><div class="ma-sello"></div><div class="ma-cad">CADUCA<b>${f(a.caducidad)}</b></div></div>
   </div>`;
   return anverso + reverso;
 }
@@ -635,7 +639,7 @@ async function imprimirFotochecks(lista) {
   if (!lista.length) { toast('No hay trabajadores para imprimir.', true); return; }
   await urlsFotos(lista);
   const el = $('#imprimir'); el.style.display = 'block';
-  el.innerHTML = `<div class="hoja">${lista.map(p => `<div class="par">${htmlFotocheck(p, qrDe(p), fotoCache[p.foto_path])}</div>`).join('')}</div>`;
+  el.innerHTML = `<div class="hoja">${lista.map(p => `<div class="par">${htmlFotocheck(p, barraDe(p.dni), fotoCache[p.foto_path])}</div>`).join('')}</div>`;
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   window.print(); el.style.display = 'none';
 }
