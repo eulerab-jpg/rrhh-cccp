@@ -80,6 +80,9 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 .nota-roster{font-size:12px;color:var(--suave);margin:2px 0 6px}
 /* roster: barra horizontal siempre visible, dentro de la pantalla */
 #rCont .tabla-wrap{overflow-x:scroll;overflow-y:auto;max-height:max(320px,calc(100vh - 250px))}
+#view:has(#rCont){display:flex;flex-direction:column;height:calc(100vh - 115px)}
+#view:has(#rCont) #rCont{flex:1;min-height:0;display:flex;flex-direction:column}
+#view:has(#rCont) #rCont .tabla-wrap{flex:1;min-height:0;max-height:none}
 .grilla td.d{width:30px;min-width:30px;cursor:default;font-weight:600}
 .grilla td.d.edit{cursor:pointer}
 .grilla td.d.prog{opacity:.42;outline:1px dashed #999;outline-offset:-3px}
@@ -964,6 +967,13 @@ async function calcularSaldos(desde) {
   }
   return R;
 }
+// Versión en futuro para el saldo proyectado: "Se le deberá X", "Deberá X", "Al día".
+function semaforoFut(s) {
+  if (s == null) return '<span class="chip gris">Sin datos</span>';
+  if (s >= 1) return `<span class="chip verde">Se le deberá ${s}</span>`;
+  if (s <= -1) return `<span class="chip rojo">Deberá ${Math.abs(s)}</span>`;
+  return '<span class="chip gris">Al día</span>';
+}
 function semaforo(s) {
   if (s == null) return '<span class="chip gris">Sin datos</span>';
   if (s >= 1) return `<span class="chip verde">Se le debe ${s}</span>`;
@@ -1099,21 +1109,17 @@ async function vRoster(t) {
     <div class="barra">
       <div><label>Mes</label><input type="month" id="rMes" value="${ym}"></div>
       ${htmlFiltros()}
-      <div class="sep"></div>
-      <button id="rSel">Seleccionar varios días</button>
-      <button id="rXls">Exportar a Excel</button>
     </div>
     <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = programado (aún sin tareo) &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rMes').onchange = e => { S.mes = e.target.value; vRoster(); };
-  $('#rXls').onclick = e => S._rExp ? conCarga(e.currentTarget, () => exportarRosterExcel(S._rExp), 'Generando Excel…') : toast('Espera a que cargue el roster.', true);
   enlazarFiltros($('#view'), () => pintar());
   const [ros, sal] = await Promise.all([traerRoster(desde, hasta), calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
   if (!vigente(tk)) return;
   const dias = []; for (let d = desde; d <= hasta; d = addDias(d, 1)) dias.push(d);
   const proyCelda = (pid, d) => ros[pid + '|' + d]?.proyecto_id || proyDe(pid, d);
 
-  let modoSel = false, dragging = false, start = null, sel = new Set();
+  let modoSel = true, dragging = false, start = null, sel = new Set();
   const key = (pid, d) => pid + '|' + d;
   if (S._rosterMouseUp) document.removeEventListener('mouseup', S._rosterMouseUp);
   S._rosterMouseUp = () => { dragging = false; };
@@ -1151,11 +1157,11 @@ async function vRoster(t) {
       }
       cuerpo += `<tr><td class="nom" title="${esc(p.apellidos_nombres)} · ${esc(p.cargo)}">${esc(p.apellidos_nombres)}<br><small style="color:var(--suave)">${esc(p.cargo)}</small></td>${celdas}
         <td class="num">${trab}</td><td class="num">${noc}</td><td class="num">${dl}</td>
-        <td class="num acum">${s ? s.trab : ''}</td><td class="num acum">${s ? s.ganados : ''}</td><td class="num acum">${s ? s.gozados : ''}</td><td class="acum">${s ? semaforo(s.saldo) : ''}</td><td class="acum">${proy ? `${semaforo(proy.saldo)}<br><small class="proy-f">al ${proy.hasta}</small>` : ''}</td></tr>`;
+        <td class="num acum">${s ? s.trab : ''}</td><td class="num acum">${s ? s.ganados : ''}</td><td class="num acum">${s ? s.gozados : ''}</td><td class="acum">${s ? semaforo(s.saldo) : ''}</td><td class="acum">${proy ? `${semaforoFut(proy.saldo)}<br><small class="proy-f">al ${proy.hasta}</small>` : ''}</td></tr>`;
     });
     const cab = dias.map(d => `<th class="${['sáb', 'dom'].includes(dsem(d)) ? 'fs' : ''} ${d === h ? 'hoy' : ''} ${dsem(d) === 'mié' ? 'cambio' : ''}" title="${dsem(d) === 'mié' ? 'Cambio de guardia' : ''}">${dsem(d).slice(0, 2)}<br>${d.slice(8)}</th>`).join('');
     const fDia = dias.map(d => `<td>${tot[d].dia || ''}</td>`).join(''), fNoc = dias.map(d => `<td>${tot[d].noche || ''}</td>`).join('');
-    $('#rCont').innerHTML = `<p class="nota-roster">Acum. = desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')} hasta hoy · Saldo proy. = saldo acumulado + días programados hasta el último día programado del mes · Días seguidos (en Panel y ficha) = días trabajados seguidos hasta el último tareo.</p><div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th title="Días trabajados en el mes">Trab.</th><th title="Noches en el mes">Noch.</th><th title="Descansos libres (DL) en el mes">DL</th><th class="acum" title="Días trabajados acumulados desde el inicio del saldo, hasta hoy">Trab. acum.</th><th class="acum" title="Libres ganados acumulados (días trabajados ÷ 2)">Ganados</th><th class="acum" title="Libres gozados acumulados (DL)">Gozados</th><th class="acum" title="Semáforo del saldo acumulado hasta hoy">Saldo</th><th class="acum" title="Saldo proyectado: saldo acumulado + días programados hasta el último día programado del mes">Saldo proy.</th></tr></thead>
+    $('#rCont').innerHTML = `<p class="nota-roster">Acum. = desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')} hasta hoy · Saldo actual = saldo acumulado a hoy · Saldo proyectado = saldo actual + días programados hasta el último día programado del mes.</p><div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th title="Días trabajados en el mes">Trab.</th><th title="Noches en el mes">Noch.</th><th title="Descansos libres (DL) en el mes">DL</th><th class="acum" title="Días trabajados acumulados desde el inicio del saldo, hasta hoy">Trab. acum.</th><th class="acum" title="Libres ganados acumulados (días trabajados ÷ 2)">Ganados</th><th class="acum" title="Libres gozados acumulados (DL)">Gozados</th><th class="acum" title="Saldo acumulado hasta hoy">Saldo actual</th><th class="acum" title="Saldo proyectado: saldo actual + días programados hasta el último día programado del mes">Saldo proyectado</th></tr></thead>
       <tbody>${cuerpo}<tr class="tot"><td class="nom">En mina · día</td>${fDia}<td colspan="8"></td></tr><tr class="tot"><td class="nom">En mina · noche</td>${fNoc}<td colspan="8"></td></tr></tbody></table></div>`;
     const tbody = $('#rCont').querySelector('tbody');
 
@@ -1236,7 +1242,6 @@ async function vRoster(t) {
     } catch (e) { toast(errMsg(e), true); }
   }
 
-  $('#rSel').onclick = () => { modoSel = !modoSel; sel = new Set(); dragging = false; $('#rSel').textContent = modoSel ? 'Cancelar selección' : 'Seleccionar varios días'; $('#rSel').classList.toggle('pri', modoSel); pintar(); };
   pintar();
 }
 
