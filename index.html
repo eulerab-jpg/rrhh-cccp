@@ -98,6 +98,13 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 button.cargando{opacity:.75;cursor:wait}
 .selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 14px;z-index:70;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw}
 .selbar .cods{display:flex;flex-wrap:wrap;gap:4px}
+.tcods{display:flex;flex-wrap:wrap;gap:3px;min-width:240px}
+.tcod{--c:#777;border:1px solid var(--c);color:var(--c);background:#fff;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.tcod:hover{background:#f3f4f6}
+.tcod.on{background:var(--c);color:#fff}
+tr.act>td{background:#eef6ff !important}
+.tkeys{font-size:12px;color:var(--suave);margin:2px 0 8px}
+.tabla-tarea td.num{text-align:right}
 .selbar .cods button{padding:3px 8px;font-size:12px;font-weight:600;color:#fff;border:none;border-radius:5px}
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:100;overflow:auto}
@@ -1115,27 +1122,37 @@ async function vTareo(t) {
       return p.estado === 'ACTIVO';
     }), p => estado[p.id].proy);
   }
+  let act = 0, ultimoMarc = null;           // fila activa (teclado) y última fila marcada (Shift)
+  const ATAJO = { a: 'A', n: 'An', m: 'MD', d: 'DL', i: 'I', p: 'P', f: 'F', v: 'V', c: 'AC', x: 'DM', r: 'R', t: 'TC', l: 'LQ' };
+  let listaAct = [];
+  const codOk = c => S.cod.some(x => x.codigo === c);
+  function botonesCod(cod, data) {
+    return `<div class="tcods">${S.cod.map(c => `<button type="button" class="tcod ${cod === c.codigo ? 'on' : ''}" data-${data}="${c.codigo}" style="--c:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}</div>`;
+  }
   function pintar() {
-    const lista = candidatos();
-    const opts = cod => `<option value="">—</option>` + S.cod.map(c => `<option value="${c.codigo}" ${c.codigo === cod ? 'selected' : ''}>${c.codigo} · ${esc(c.descripcion)}</option>`).join('');
-    const optsP = id => S.proyectos.filter(x => x.estado === 'ACTIVO' || x.id === id).map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.codigo)}</option>`).join('');
-    const nCol = conProy ? 9 : 8;
-    let g = null, html = '', n = 0;
+    const lista = candidatos(); listaAct = lista;
+    if (act >= lista.length) act = Math.max(0, lista.length - 1);
     const cnt = {};
     lista.forEach(p => { const e = estado[p.id]; if (e.codigo) cnt[e.codigo] = (cnt[e.codigo] || 0) + 1; });
     const pend = lista.filter(p => cambiado(estado[p.id])).length;
+    const sinCod = lista.filter(p => !estado[p.id].codigo).length;
+    const nCol = conProy ? 9 : 8;
+    const optsP = id => S.proyectos.filter(x => x.estado === 'ACTIVO' || x.id === id).map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.codigo)}</option>`).join('');
     const idsLista = new Set(lista.map(p => p.id));
     [...marcados].forEach(id => { if (!idsLista.has(id)) marcados.delete(id); });
-    lista.forEach(p => {
+    let g = null, html = '', n = 0;
+    lista.forEach((p, idx) => {
       const e = estado[p.id];
       if (p.grupo_roster !== g) { g = p.grupo_roster; html += `<tr class="grupo"><td colspan="${nCol}">${esc(g)}</td></tr>`; }
       const cambio = cambiado(e);
-      html += `<tr data-id="${p.id}"><td>${cerrado ? '' : `<input type="checkbox" class="tChk" ${marcados.has(p.id) ? 'checked' : ''}>`}</td><td>${++n}</td><td><b>${esc(p.apellidos_nombres)}</b><br><small style="color:var(--suave)">${esc(p.dni)} · ${esc(p.aportado_por)}</small></td>
+      html += `<tr data-id="${p.id}" class="${idx === act ? 'act' : ''}">
+        <td>${cerrado ? '' : `<input type="checkbox" class="tChk" ${marcados.has(p.id) ? 'checked' : ''}>`}</td><td class="num">${++n}</td>
+        <td><b>${esc(p.apellidos_nombres)}</b><br><small style="color:var(--suave)">${esc(p.dni)} · ${esc(p.aportado_por)}</small></td>
         <td>${esc(p.cargo)}</td><td>${badge(e.prog) || '<small style="color:var(--suave)">sin plan</small>'}</td>
         ${conProy ? `<td><select class="tPro" ${cerrado ? 'disabled' : ''}>${optsP(e.proy)}</select></td>` : ''}
-        <td><select class="tCod" ${cerrado ? 'disabled' : ''}>${opts(e.codigo)}</select></td>
+        <td>${cerrado ? badge(e.codigo) : botonesCod(e.codigo, 'c')}</td>
         <td><input class="tObs" value="${esc(e.obs)}" placeholder="Observación" ${cerrado ? 'disabled' : ''}></td>
-        <td>${e.guardado ? (cambio ? '<span class="chip naranja">Cambiado</span>' : '<span class="chip verde">Guardado</span>') : (e.codigo ? (e.sug ? '<span class="chip gris">Del día anterior</span>' : '<span class="chip naranja">Por guardar</span>') : '')}</td></tr>`;
+        <td>${e.guardado ? (cambio ? '<span class="chip naranja">Cambiado</span>' : '<span class="chip verde">Guardado</span>') : (e.codigo ? (e.sug ? '<span class="chip gris">Del día anterior</span>' : '<span class="chip naranja">Por guardar</span>') : '<span class="chip gris">Sin código</span>')}</td></tr>`;
     });
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
@@ -1143,30 +1160,50 @@ async function vTareo(t) {
         <div class="kpi verde"><b>${(cnt.A || 0) + (cnt.MD || 0)}</b><span>Asistencia día (A, MD)</span></div>
         <div class="kpi azul"><b>${cnt.An || 0}</b><span>Asistencia noche (An)</span></div>
         <div class="kpi"><b>${cnt.DL || 0}</b><span>Descanso libre (DL)</span></div>
-        <div class="kpi naranja"><b>${lista.filter(p => !estado[p.id].codigo).length}</b><span>Sin código (vacío)</span></div>
-        <div class="kpi"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0) - lista.filter(p => !estado[p.id].codigo).length}</b><span>Otros códigos (AC, LQ…)</span></div>
+        <div class="kpi naranja"><b>${sinCod}</b><span>Sin código</span></div>
+        <div class="kpi"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0) - sinCod}</b><span>Otros códigos (AC, LQ…)</span></div>
         <div class="kpi ${pend ? 'rojo' : 'verde'}"><b>${pend}</b><span>Por guardar</span></div>
       </div>
-      <div class="barra"><div class="sep"></div><button id="tExcel">Exportar presentes a Excel</button>
-        ${cerrado ? '' : `<button id="tCopiar">Llenar vacíos con lo programado</button><button class="pri" id="tGuardar">Guardar tareo del ${fmtF(fecha)} (${dsem(fecha)})</button>`}
-      </div>
+      ${cerrado ? '' : `<div class="barra" style="margin-bottom:6px">
+        <button id="tCopiar" title="Pone el código programado en las filas sin código">Llenar vacíos con lo programado</button>
+        <button id="tExcel">Exportar presentes a Excel</button>
+        <div class="sep"></div>
+        <button class="pri" id="tGuardar">Guardar tareo del ${fmtF(fecha)} (${dsem(fecha)})</button></div>
+      <div class="tkeys">Teclado: ↑ ↓ mover fila · A, N (noche), M (medio día), D (DL), I, P, F, V, C (AC), X (DM), R, T, L (LQ) asigna · Supr borra · Esc quita marcas · Shift+clic marca un rango</div>`}
       ${!cerrado && marcados.size ? `<div class="barra" style="background:#fff7e0;border:1px solid #f3dc9a;border-radius:8px;padding:8px 12px">
-        <b>${marcados.size} marcado${marcados.size === 1 ? '' : 's'}</b>
-        <select id="tLoteCod">${opts('')}</select><button id="tLoteOk">Aplicar a los marcados</button><button id="tLoteLimpiar">Desmarcar todos</button></div>` : ''}
-      <div class="tabla-wrap"><table><thead><tr>${cerrado ? '<th></th>' : `<th><input type="checkbox" id="tChkTodos" ${lista.length && marcados.size === lista.length ? 'checked' : ''}></th>`}<th>N°</th><th>Trabajador</th><th>Cargo</th><th>Programado</th>${conProy ? '<th>Proyecto</th>' : ''}<th>Tareo real</th><th>Observación</th><th>Estado</th></tr></thead><tbody>${html || `<tr><td colspan="${nCol}" class="carga">Nadie con esos filtros.</td></tr>`}</tbody></table></div>`;
-    $('#tCont').querySelectorAll('tr[data-id]').forEach(tr => {
-      const id = Number(tr.dataset.id);
-      tr.querySelector('.tCod').onchange = e => { estado[id].codigo = e.target.value; estado[id].sug = false; pintar(); };
-      const sp = tr.querySelector('.tPro'); if (sp) sp.onchange = e => { estado[id].proy = Number(e.target.value); pintar(); };
-      tr.querySelector('.tObs').oninput = e => { estado[id].obs = e.target.value; };
-      const chk = tr.querySelector('.tChk'); if (chk) chk.onchange = e => { e.target.checked ? marcados.add(id) : marcados.delete(id); pintar(); };
+        <b>${marcados.size} marcado${marcados.size === 1 ? '' : 's'}</b>${botonesCod('', 'lote')}
+        <button id="tLoteSup">Borrar código</button><button id="tLoteLimpiar">Desmarcar todos</button></div>` : ''}
+      <div class="tabla-wrap tabla-tarea"><table><thead><tr>${cerrado ? '<th></th>' : `<th><input type="checkbox" id="tChkTodos" ${lista.length && marcados.size === lista.length ? 'checked' : ''}></th>`}<th>N°</th><th>Trabajador</th><th>Cargo</th><th>Programado</th>${conProy ? '<th>Proyecto</th>' : ''}<th>Tareo real</th><th>Observación</th><th>Estado</th></tr></thead><tbody>${html || `<tr><td colspan="${nCol}" class="carga">Nadie con esos filtros.</td></tr>`}</tbody></table></div>`;
+
+    const tbody = $('#tCont').querySelector('tbody');
+    const idxDe = id => listaAct.findIndex(p => p.id === id);
+    // Fila, código y marcas con clic
+    tbody?.addEventListener('click', e => {
+      const tr = e.target.closest('tr[data-id]'); if (!tr || cerrado) return;
+      const id = Number(tr.dataset.id), b = e.target.closest('button.tcod');
+      if (e.target.closest('input,select')) return;
+      act = Math.max(0, idxDe(id));
+      if (b) { const c = b.dataset.c; estado[id].codigo = estado[id].codigo === c ? '' : c; estado[id].sug = false; }
+      pintar();
     });
-    $('#tExcel').onclick = e => { const cod = p => estado[p.id].codigo; const presentes = lista.filter(p => Number(S.codMap[cod(p)]?.dia_trabajado) > 0 || cod(p) === 'I').map(p => ({ ...p, cod: cod(p) })); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); };
+    tbody?.querySelectorAll('.tChk').forEach(chk => chk.onchange = e => {
+      const id = Number(e.target.closest('tr').dataset.id), i = idxDe(id);
+      if (e.shiftKey && ultimoMarc != null && i >= 0) {       // rango desde la última marca
+        const [a, z] = [Math.min(ultimoMarc, i), Math.max(ultimoMarc, i)];
+        for (let k = a; k <= z; k++) marcados.add(listaAct[k].id);
+      } else { e.target.checked ? marcados.add(id) : marcados.delete(id); }
+      ultimoMarc = i; act = Math.max(0, i); pintar();
+    });
+    tbody?.querySelectorAll('.tPro').forEach(sp => sp.onchange = e => { estado[Number(e.target.closest('tr').dataset.id)].proy = Number(e.target.value); pintar(); });
+    tbody?.querySelectorAll('.tObs').forEach(inp => inp.oninput = e => { estado[Number(e.target.closest('tr').dataset.id)].obs = e.target.value; });
+
+    $('#tExcel')?.addEventListener('click', e => { const cod = p => estado[p.id].codigo; const presentes = lista.filter(p => Number(S.codMap[cod(p)]?.dia_trabajado) > 0 || cod(p) === 'I').map(p => ({ ...p, cod: cod(p) })); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); });
     if (!cerrado) {
-      $('#tCopiar').onclick = () => { lista.forEach(p => { if (!estado[p.id].codigo && estado[p.id].prog) estado[p.id].codigo = estado[p.id].prog; }); pintar(); };
+      $('#tCopiar').onclick = () => { lista.forEach(p => { if (!estado[p.id].codigo && estado[p.id].prog) { estado[p.id].codigo = estado[p.id].prog; estado[p.id].sug = false; } }); pintar(); };
       $('#tGuardar').onclick = guardar;
       if ($('#tChkTodos')) $('#tChkTodos').onchange = e => { lista.forEach(p => e.target.checked ? marcados.add(p.id) : marcados.delete(p.id)); pintar(); };
-      if ($('#tLoteOk')) $('#tLoteOk').onclick = () => { const c = $('#tLoteCod').value; marcados.forEach(id => estado[id].codigo = c); pintar(); };
+      $('#tCont').querySelectorAll('[data-lote]').forEach(b => b.onclick = () => { marcados.forEach(id => { estado[id].codigo = b.dataset.lote; estado[id].sug = false; }); pintar(); });
+      if ($('#tLoteSup')) $('#tLoteSup').onclick = () => { marcados.forEach(id => { estado[id].codigo = ''; estado[id].sug = false; }); pintar(); };
       if ($('#tLoteLimpiar')) $('#tLoteLimpiar').onclick = () => { marcados.clear(); pintar(); };
     }
   }
@@ -1185,6 +1222,20 @@ async function vTareo(t) {
       toast(`Tareo guardado: ${up.length} registros${del.length ? `, ${del.length} borrados` : ''}.`); pintar();
     } catch (e) { toast(errMsg(e), true); $('#tGuardar').disabled = false; }
   }
+  // Teclado de la vista de tareo (solo mientras la tabla está en pantalla)
+  if (S._tareoKey) document.removeEventListener('keydown', S._tareoKey);
+  S._tareoKey = e => {
+    if (!$('#tCont')?.isConnected || !$('#modal').classList.contains('hidden') || cerrado) return;
+    if (e.target.closest?.('input,select,textarea,[contenteditable]')) { if (e.key === 'Escape') e.target.blur(); return; }
+    const lista = listaAct; if (!lista.length || e.ctrlKey || e.metaKey || e.altKey) return;
+    const aplicar = c => { const ids = marcados.size ? [...marcados] : [lista[act]?.id]; ids.forEach(id => { if (id == null) return; estado[id].codigo = c; estado[id].sug = false; }); pintar(); };
+    if (e.key === 'ArrowDown' || e.key === 'Enter') { act = Math.min(lista.length - 1, act + 1); pintar(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); pintar(); e.preventDefault(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { aplicar(''); e.preventDefault(); }
+    else if (e.key === 'Escape') { marcados.clear(); pintar(); }
+    else { const c = ATAJO[e.key.toLowerCase()]; if (c && codOk(c)) { aplicar(c); e.preventDefault(); } }
+  };
+  document.addEventListener('keydown', S._tareoKey);
   pintar();
 }
 
