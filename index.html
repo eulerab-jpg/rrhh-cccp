@@ -1563,18 +1563,25 @@ async function vLiquid(t) {
     </div><div id="lqCont"><div class="carga">Calculando…</div></div>`;
   $('#lqP').onchange = e => { S.liqProy = Number(e.target.value); vLiquid(); };
   if (!pidSel) { $('#lqCont').innerHTML = '<div class="aviso">No hay proyectos registrados.</div>'; return; }
+  // Inicio: desde la primera asignación del proyecto (o el inicio del saldo si es el principal). Se cuentan TODOS los códigos.
+  const asigP = S.asig.filter(a => a.proyecto_id === pidSel).map(a => a.desde).sort();
+  const inicio = pidSel === S.principal || !asigP.length ? (S.cfg.saldo_desde || '2026-10-01') : asigP[0];
   const [tar, general] = await Promise.all([
-    traerTodo(() => sb.from('tareo').select('personal_id,fecha,codigo').eq('proyecto_id', pidSel).order('fecha')),
+    traerTodo(() => sb.from('tareo').select('personal_id,fecha,codigo,proyecto_id').or(`proyecto_id.eq.${pidSel},proyecto_id.is.null`).gte('fecha', inicio).order('fecha')),
     calcularSaldos(S.cfg.saldo_desde || '2026-10-01')]);
   if (!vigente(tk)) return;
+  // Una fila sin proyecto guardado pertenece al proyecto que le corresponde por asignación en esa fecha
+  const esDelProy = r => r.proyecto_id ? r.proyecto_id === pidSel : proyDe(r.personal_id, r.fecha) === pidSel;
   const R = {};
-  tar.forEach(r => { const c = S.codMap[r.codigo] || {};
-    const x = R[r.personal_id] ??= { trab: 0, gozados: 0, desde: r.fecha, hasta: r.fecha };
+  tar.filter(esDelProy).forEach(r => { const c = S.codMap[r.codigo] || {};
+    const x = R[r.personal_id] ??= { trab: 0, gozados: 0, desde: r.fecha, hasta: r.fecha, cod: {} };
     x.trab += Number(c.dia_trabajado || 0); if (c.es_libre) x.gozados++;
+    x.cod[r.codigo] = (x.cod[r.codigo] || 0) + 1;
     if (r.fecha < x.desde) x.desde = r.fecha; if (r.fecha > x.hasta) x.hasta = r.fecha; });
   const filas = Object.entries(R).map(([id, x]) => {
     const p = S.pMap[id]; const ganados = +(x.trab * fac).toFixed(2); const saldo = +(ganados - x.gozados).toFixed(2);
-    return { p, ...x, ganados, saldo, exceso: Math.max(0, saldo), porGozar: Math.max(0, -saldo), general: general[id]?.saldo ?? null };
+    const detalle = Object.entries(x.cod).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
+    return { p, ...x, detalle, ganados, saldo, exceso: Math.max(0, saldo), porGozar: Math.max(0, -saldo), general: general[id]?.saldo ?? null };
   }).filter(f => f.p).sort((a, b) => b.exceso - a.exceso || a.p.apellidos_nombres.localeCompare(b.p.apellidos_nombres));
   const sum = k => +filas.reduce((s, f) => s + f[k], 0).toFixed(2);
   const pr = S.proyectos.find(x => x.id === pidSel);
@@ -1585,11 +1592,11 @@ async function vLiquid(t) {
       <div class="kpi verde"><b>${sum('exceso')}</b><span>Días a pagar como condición de trabajo</span></div>
       <div class="kpi naranja"><b>${sum('porGozar')}</b><span>Días pendientes por gozar</span></div>
     </div>
-    <p style="font-size:13px;color:var(--suave);margin:6px 0 10px">Proyecto ${esc(pr?.codigo || '')} · Libres ganados = días trabajados × ${fac}. El saldo general es el acumulado de todos los proyectos, desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')}.</p>
-    <div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Desde</th><th>Hasta</th><th class="num">Trabajados</th><th class="num">Libres ganados</th><th class="num">Libres gozados</th><th class="num">Saldo proyecto</th><th class="num">Condición de trabajo</th><th class="num">Por gozar</th><th class="num">Saldo general</th></tr></thead>
+    <p style="font-size:13px;color:var(--suave);margin:6px 0 10px">Proyecto ${esc(pr?.codigo || '')} · Desde = primer registro de tareo (asistencia, inducción, permiso, etc.). Libres ganados = días trabajados × ${fac}. El saldo general es el acumulado de todos los proyectos, desde ${fmtF(S.cfg.saldo_desde || '2026-10-01')}.</p>
+    <div class="tabla-wrap"><table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Desde</th><th>Hasta</th><th>Códigos (todos)</th><th class="num">Trabajados</th><th class="num">Libres ganados</th><th class="num">Libres gozados</th><th class="num">Saldo proyecto</th><th class="num">Condición de trabajo</th><th class="num">Por gozar</th><th class="num">Saldo general</th></tr></thead>
     <tbody>${filas.map(f => `<tr><td><a href="#" data-ficha="${f.p.id}">${esc(f.p.apellidos_nombres)}</a></td><td>${esc(f.p.cargo)}</td><td>${fmtF(f.desde)}</td><td>${fmtF(f.hasta)}</td>
-      <td class="num">${f.trab}</td><td class="num">${f.ganados}</td><td class="num">${f.gozados}</td><td class="num"><b>${f.saldo}</b></td>
-      <td class="num">${f.exceso ? `<b>${f.exceso}</b>` : ''}</td><td class="num">${f.porGozar || ''}</td><td class="num">${f.general ?? ''}</td></tr>`).join('') || '<tr><td colspan="11" class="carga">Ningún trabajador tiene tareo en este proyecto.</td></tr>'}</tbody></table></div>`;
+      <td style="font-size:12px">${esc(f.detalle)}</td><td class="num">${f.trab}</td><td class="num">${f.ganados}</td><td class="num">${f.gozados}</td><td class="num"><b>${f.saldo}</b></td>
+      <td class="num">${f.exceso ? `<b>${f.exceso}</b>` : ''}</td><td class="num">${f.porGozar || ''}</td><td class="num">${f.general ?? ''}</td></tr>`).join('') || '<tr><td colspan="12" class="carga">Ningún trabajador tiene tareo en este proyecto.</td></tr>'}</tbody></table></div>`;
   $('#lqCont').querySelectorAll('[data-ficha]').forEach(a => a.onclick = e => { e.preventDefault(); verFicha(Number(a.dataset.ficha)); });
 }
 
