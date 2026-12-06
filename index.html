@@ -98,13 +98,12 @@ tr.grupo td{background:#eef6f2;font-weight:600;color:var(--verde2)}
 button.cargando{opacity:.75;cursor:wait}
 .selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 14px;z-index:70;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw}
 .selbar .cods{display:flex;flex-wrap:wrap;gap:4px}
-.tcods{display:flex;flex-wrap:wrap;gap:3px;min-width:240px}
 .tcod{--c:#777;border:1px solid var(--c);color:var(--c);background:#fff;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
 .tcod:hover{background:#f3f4f6}
-.tcod.on{background:var(--c);color:#fff}
-tr.act>td{background:#eef6ff !important}
 .tkeys{font-size:12px;color:var(--suave);margin:2px 0 8px}
-.tabla-tarea td.num{text-align:right}
+.grilla td.d.tpend{outline:2px solid #f59e0b;outline-offset:-2px}
+.grilla td.d.act{box-shadow:inset 0 0 0 2px #2563eb}
+.grilla .tSave{font-size:10px;padding:1px 4px;margin-top:2px}
 .selbar .cods button{padding:3px 8px;font-size:12px;font-weight:600;color:#fff;border:none;border-radius:5px}
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:100;overflow:auto}
@@ -1087,153 +1086,143 @@ function chipRacha(n) {
    ========================================================= */
 async function vTareo(t) {
   const tk = t ?? ++NAV;
-  const fecha = S.fechaTareo || hoy();
+  const h = hoy();
+  const ym = S.tMes || h.slice(0, 7);
+  const desde = ym + '-01', finM = finMes(ym);
+  const hasta = finM < h ? finM : h;                  // solo hasta hoy
+  const dias = []; for (let d = desde; d <= hasta; d = addDias(d, 1)) dias.push(d);
   $('#view').innerHTML = `
     <div class="barra">
-      <div><label>Fecha</label><input type="date" id="tFecha" value="${fecha}" max="${hoy()}"></div>
+      <div><label>Mes</label><input type="month" id="tMes" value="${ym}"></div>
       ${htmlFiltros()}
     </div>
     <div id="tCont"><div class="carga">Cargando…</div></div>`;
-  $('#tFecha').onchange = e => { S.fechaTareo = e.target.value; vTareo(); };
+  $('#tMes').onchange = e => { S.tMes = e.target.value; vTareo(); };
   enlazarFiltros($('#view'), () => pintar());
-  // Último tareo guardado de cada trabajador antes de esta fecha (hasta 31 días atrás).
-  const [ros, cier, previos] = await Promise.all([traerRoster(fecha, fecha), sb.from('cierres').select('periodo').eq('periodo', fecha.slice(0, 8) + '01'),
-    traerTodo(() => sb.from('tareo').select('personal_id,fecha,codigo').gte('fecha', addDias(fecha, -31)).lt('fecha', fecha).order('fecha'))]);
+  const [ros, cier] = await Promise.all([traerRoster(desde, dias.length ? hasta : desde),
+    sb.from('cierres').select('periodo').eq('periodo', desde)]);
   if (!vigente(tk)) return;
   const cerrado = (cier.data || []).length > 0;
-  const conProy = variosProyectos();
-  const ultimo = {};   // id -> código del día anterior con tareo (el más reciente gana)
-  previos.forEach(t => { ultimo[t.personal_id] = t.codigo; });
-  const estado = {};   // id -> {codigo, obs, guardado, prog, proy, proyG, sug}
-  S.personal.forEach(p => { const r = ros[p.id + '|' + fecha];
-    const proy = r?.proyecto_id || proyDe(p.id, fecha);
-    // Prioridad: tareo guardado > tareo del día anterior (sugerido) > programado
-    const sug = !r?.codigo_tareo && ultimo[p.id] ? ultimo[p.id] : '';
-    estado[p.id] = { prog: r?.codigo_programado || '', guardado: r?.codigo_tareo || '', codigo: r?.codigo_tareo || sug || r?.codigo_programado || '', obs: '',
-      proy, proyG: r?.codigo_tareo ? proy : null, sug: !!sug && !r?.codigo_tareo }; });
-  const marcados = new Set();
-  const cambiado = e => e.codigo !== e.guardado || (e.guardado && conProy && e.proy !== e.proyG);
+  const editable = !cerrado && puedeTarear();
+  const key = (pid, d) => pid + '|' + d;
+  const guardadoDe = k => ros[k]?.codigo_tareo || '';
+  const efectivo = k => k in pend ? pend[k] : (ros[k]?.codigo_tareo || ros[k]?.codigo_programado || '');
+  const pend = {};                                   // cambios sin guardar: clave -> código ('' = borrar)
+  let sel = new Set(), anc = null, act = { r: 0, c: 0 }, dragging = false;
+  let lista = [];
 
-  function candidatos() {
-    return filtrar(S.personal.filter(p => {
-      const e = estado[p.id];
-      if (e.prog || e.guardado) return true;
-      if (p.estado === 'BAJA') return p.fecha_cese && p.fecha_cese >= fecha && (!p.fecha_ingreso || p.fecha_ingreso <= fecha);
-      return p.estado === 'ACTIVO';
-    }), p => estado[p.id].proy);
+  const cambiarCod = (keys, cod) => keys.filter(k => !k.startsWith('undefined')).forEach(k => {
+    if (cod === guardadoDe(k)) delete pend[k]; else pend[k] = cod; });
+  const rango = (a, b) => {
+    const [pa, da] = a.split('|'), [pb, db] = b.split('|');
+    const ia = lista.findIndex(p => p.id === Number(pa)), ib = lista.findIndex(p => p.id === Number(pb));
+    const ca = dias.indexOf(da), cb = dias.indexOf(db);
+    const out = [];
+    for (let r = Math.min(ia, ib); r <= Math.max(ia, ib); r++) for (let c = Math.min(ca, cb); c <= Math.max(ca, cb); c++) out.push(key(lista[r].id, dias[c]));
+    return out;
+  };
+  const objetivo = () => sel.size ? [...sel] : (lista[act.r] && dias[act.c] ? [key(lista[act.r].id, dias[act.c])] : []);
+  const diasPend = () => [...new Set(Object.keys(pend).map(k => k.split('|')[1]))].sort();
+
+  async function guardarDias(ds) {
+    const up = [], del = [];
+    Object.keys(pend).forEach(k => {
+      const [pid, d] = k.split('|'); if (!ds.includes(d)) return;
+      if (pend[k]) up.push({ personal_id: Number(pid), fecha: d, codigo: pend[k], proyecto_id: ros[k]?.proyecto_id || proyDe(Number(pid), d) || null });
+      else del.push(k);
+    });
+    if (!up.length && !del.length) return;
+    try {
+      if (up.length) await upsertLotes('tareo', up, 'personal_id,fecha');
+      const porDia = {}; del.forEach(k => { const [pid, d] = k.split('|'); (porDia[d] ??= []).push(Number(pid)); });
+      for (const [d, pids] of Object.entries(porDia)) { const { error } = await sb.from('tareo').delete().eq('fecha', d).in('personal_id', pids); if (error) throw error; }
+      const tocados = [...up.map(r => key(r.personal_id, r.fecha)), ...del];
+      tocados.forEach(k => { const [pid, d] = k.split('|'); const x = ros[k] ??= { personal_id: Number(pid), fecha: d };
+        x.codigo_tareo = pend[k] || null; delete pend[k];
+        x.codigo = x.codigo_tareo || x.codigo_programado || ''; x.fuente = x.codigo_tareo ? 'TAREO' : 'PROGRAMADO'; });
+      toast(`Tareo guardado: ${tocados.length} celda${tocados.length === 1 ? '' : 's'} (${ds.map(d => fmtF(d)).join(', ')}).`);
+      pintar();
+    } catch (e) { toast(errMsg(e), true); }
   }
-  let act = 0, ultimoMarc = null;           // fila activa (teclado) y última fila marcada (Shift)
-  const ATAJO = { a: 'A', n: 'An', m: 'MD', d: 'DL', i: 'I', p: 'P', f: 'F', v: 'V', c: 'AC', x: 'DM', r: 'R', t: 'TC', l: 'LQ' };
-  let listaAct = [];
-  const codOk = c => S.cod.some(x => x.codigo === c);
-  function botonesCod(cod, data) {
-    return `<div class="tcods">${S.cod.map(c => `<button type="button" class="tcod ${cod === c.codigo ? 'on' : ''}" data-${data}="${c.codigo}" style="--c:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}</div>`;
-  }
+
   function pintar() {
-    const lista = candidatos(); listaAct = lista;
-    if (act >= lista.length) act = Math.max(0, lista.length - 1);
-    const cnt = {};
-    lista.forEach(p => { const e = estado[p.id]; if (e.codigo) cnt[e.codigo] = (cnt[e.codigo] || 0) + 1; });
-    const pend = lista.filter(p => cambiado(estado[p.id])).length;
-    const sinCod = lista.filter(p => !estado[p.id].codigo).length;
-    const nCol = conProy ? 9 : 8;
-    const optsP = id => S.proyectos.filter(x => x.estado === 'ACTIVO' || x.id === id).map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.codigo)}</option>`).join('');
-    const idsLista = new Set(lista.map(p => p.id));
-    [...marcados].forEach(id => { if (!idsLista.has(id)) marcados.delete(id); });
-    let g = null, html = '', n = 0;
-    lista.forEach((p, idx) => {
-      const e = estado[p.id];
-      if (p.grupo_roster !== g) { g = p.grupo_roster; html += `<tr class="grupo"><td colspan="${nCol}">${esc(g)}</td></tr>`; }
-      const cambio = cambiado(e);
-      html += `<tr data-id="${p.id}" class="${idx === act ? 'act' : ''}">
-        <td>${cerrado ? '' : `<input type="checkbox" class="tChk" ${marcados.has(p.id) ? 'checked' : ''}>`}</td><td class="num">${++n}</td>
-        <td><b>${esc(p.apellidos_nombres)}</b><br><small style="color:var(--suave)">${esc(p.dni)} · ${esc(p.aportado_por)}</small></td>
-        <td>${esc(p.cargo)}</td><td>${badge(e.prog) || '<small style="color:var(--suave)">sin plan</small>'}</td>
-        ${conProy ? `<td><select class="tPro" ${cerrado ? 'disabled' : ''}>${optsP(e.proy)}</select></td>` : ''}
-        <td>${cerrado ? badge(e.codigo) : botonesCod(e.codigo, 'c')}</td>
-        <td><input class="tObs" value="${esc(e.obs)}" placeholder="Observación" ${cerrado ? 'disabled' : ''}></td>
-        <td>${e.guardado ? (cambio ? '<span class="chip naranja">Cambiado</span>' : '<span class="chip verde">Guardado</span>') : (e.codigo ? (e.sug ? '<span class="chip gris">Del día anterior</span>' : '<span class="chip naranja">Por guardar</span>') : '<span class="chip gris">Sin código</span>')}</td></tr>`;
+    lista = filtrar(S.personal.filter(p => p.estado !== 'BAJA' || dias.some(d => ros[key(p.id, d)])), false);
+    if (act.r >= lista.length) act.r = Math.max(0, lista.length - 1);
+    if (act.c >= dias.length) act.c = Math.max(0, dias.length - 1);
+    const npend = Object.keys(pend).length, dPend = new Set(diasPend());
+    const cab = dias.map(d => `<th class="${['sáb', 'dom'].includes(dsem(d)) ? 'fs' : ''} ${d === h ? 'hoy' : ''} ${dsem(d) === 'mié' ? 'cambio' : ''}" title="${dsem(d) === 'mié' ? 'Cambio de guardia' : ''}">${dsem(d).slice(0, 2)}<br>${d.slice(8)}${editable && dPend.has(d) ? `<br><button type="button" class="tSave" data-d="${d}" title="Guardar solo los cambios de este día">Guardar</button>` : ''}</th>`).join('');
+    let g = null, cuerpo = '';
+    lista.forEach((p, r) => {
+      if (p.grupo_roster !== g) { g = p.grupo_roster; cuerpo += `<tr class="grupo"><td class="nom">${esc(g)}</td><td colspan="${dias.length + 2}"></td></tr>`; }
+      let trab = 0, dl = 0;
+      const celdas = dias.map((d, c) => {
+        const k = key(p.id, d), cod = efectivo(k), esPend = k in pend, guard = ros[k]?.codigo_tareo, prog = !guard && ros[k]?.codigo_programado;
+        const info = S.codMap[cod];
+        if (info && Number(info.dia_trabajado) > 0) trab += Number(info.dia_trabajado);
+        if (info?.es_libre) dl++;
+        const cls = ['d', editable ? 'edit' : '', prog && !esPend ? 'prog' : '', d === h ? 'hoy' : '', dsem(d) === 'mié' ? 'cambio' : '',
+          sel.has(k) ? 'sel' : '', esPend ? 'tpend' : '', r === act.r && c === act.c ? 'act' : ''].filter(Boolean).join(' ');
+        return `<td class="${cls}" data-k="${k}" style="${info ? `background:${info.color};color:#fff` : ''}">${esc(cod)}</td>`;
+      }).join('');
+      cuerpo += `<tr><td class="nom" title="${esc(p.dni)}">${esc(p.apellidos_nombres)}</td>${celdas}<td class="acum">${trab}</td><td class="acum">${dl}</td></tr>`;
     });
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
-      <div class="kpis">
-        <div class="kpi verde"><b>${(cnt.A || 0) + (cnt.MD || 0)}</b><span>Asistencia día (A, MD)</span></div>
-        <div class="kpi azul"><b>${cnt.An || 0}</b><span>Asistencia noche (An)</span></div>
-        <div class="kpi"><b>${cnt.DL || 0}</b><span>Descanso libre (DL)</span></div>
-        <div class="kpi naranja"><b>${sinCod}</b><span>Sin código</span></div>
-        <div class="kpi"><b>${lista.length - (cnt.A || 0) - (cnt.MD || 0) - (cnt.An || 0) - (cnt.DL || 0) - sinCod}</b><span>Otros códigos (AC, LQ…)</span></div>
-        <div class="kpi ${pend ? 'rojo' : 'verde'}"><b>${pend}</b><span>Por guardar</span></div>
-      </div>
-      ${cerrado ? '' : `<div class="barra" style="margin-bottom:6px">
-        <button id="tCopiar" title="Pone el código programado en las filas sin código">Llenar vacíos con lo programado</button>
-        <button id="tExcel">Exportar presentes a Excel</button>
+      ${editable ? `<div class="barra" style="margin-bottom:6px;align-items:center">
+        <span style="font-size:13px;min-width:210px">${sel.size ? `<b>${sel.size}</b> celda${sel.size === 1 ? '' : 's'} seleccionada${sel.size === 1 ? '' : 's'}` : 'Sin selección: la letra o el botón afecta la celda activa'}</span>
+        ${S.cod.map(c => `<button type="button" class="tcod" data-c="${c.codigo}" style="--c:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}
         <div class="sep"></div>
-        <button class="pri" id="tGuardar">Guardar tareo del ${fmtF(fecha)} (${dsem(fecha)})</button></div>
-      <div class="tkeys">Teclado: ↑ ↓ mover fila · A, N (noche), M (medio día), D (DL), I, P, F, V, C (AC), X (DM), R, T, L (LQ) asigna · Supr borra · Esc quita marcas · Shift+clic marca un rango</div>`}
-      ${!cerrado && marcados.size ? `<div class="barra" style="background:#fff7e0;border:1px solid #f3dc9a;border-radius:8px;padding:8px 12px">
-        <b>${marcados.size} marcado${marcados.size === 1 ? '' : 's'}</b>${botonesCod('', 'lote')}
-        <button id="tLoteSup">Borrar código</button><button id="tLoteLimpiar">Desmarcar todos</button></div>` : ''}
-      <div class="tabla-wrap tabla-tarea"><table><thead><tr>${cerrado ? '<th></th>' : `<th><input type="checkbox" id="tChkTodos" ${lista.length && marcados.size === lista.length ? 'checked' : ''}></th>`}<th>N°</th><th>Trabajador</th><th>Cargo</th><th>Programado</th>${conProy ? '<th>Proyecto</th>' : ''}<th>Tareo real</th><th>Observación</th><th>Estado</th></tr></thead><tbody>${html || `<tr><td colspan="${nCol}" class="carga">Nadie con esos filtros.</td></tr>`}</tbody></table></div>`;
+        <span style="font-size:13px">${npend} cambio${npend === 1 ? '' : 's'} sin guardar</span>
+        <button class="pri" id="tGuardarTodo" ${npend ? '' : 'disabled'}>Guardar todo</button>
+      </div>
+      <div class="tkeys">Clic o arrastre selecciona · Shift+clic rango · Ctrl+clic suma · ↑↓←→ mover · letra asigna (A, N, M, D, I, P, F, V, C, X, R, T, L) · Supr borra · Esc cancela selección · cada día tiene su botón Guardar</div>` : ''}
+      <div class="tabla-wrap"><table class="grilla" id="tTabla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th class="acum" title="Días trabajados del mes hasta hoy">Trab.</th><th class="acum" title="Descansos libres del mes hasta hoy">DL</th></tr></thead>
+      <tbody>${cuerpo || `<tr><td colspan="${dias.length + 3}" class="carga">Sin días que mostrar.</td></tr>`}</tbody></table></div>`;
 
-    const tbody = $('#tCont').querySelector('tbody');
-    const idxDe = id => listaAct.findIndex(p => p.id === id);
-    // Fila, código y marcas con clic
-    tbody?.addEventListener('click', e => {
-      const tr = e.target.closest('tr[data-id]'); if (!tr || cerrado) return;
-      const id = Number(tr.dataset.id), b = e.target.closest('button.tcod');
-      if (e.target.closest('input,select')) return;
-      act = Math.max(0, idxDe(id));
-      if (b) { const c = b.dataset.c; estado[id].codigo = estado[id].codigo === c ? '' : c; estado[id].sug = false; }
-      pintar();
-    });
-    tbody?.querySelectorAll('.tChk').forEach(chk => chk.onchange = e => {
-      const id = Number(e.target.closest('tr').dataset.id), i = idxDe(id);
-      if (e.shiftKey && ultimoMarc != null && i >= 0) {       // rango desde la última marca
-        const [a, z] = [Math.min(ultimoMarc, i), Math.max(ultimoMarc, i)];
-        for (let k = a; k <= z; k++) marcados.add(listaAct[k].id);
-      } else { e.target.checked ? marcados.add(id) : marcados.delete(id); }
-      ultimoMarc = i; act = Math.max(0, i); pintar();
-    });
-    tbody?.querySelectorAll('.tPro').forEach(sp => sp.onchange = e => { estado[Number(e.target.closest('tr').dataset.id)].proy = Number(e.target.value); pintar(); });
-    tbody?.querySelectorAll('.tObs').forEach(inp => inp.oninput = e => { estado[Number(e.target.closest('tr').dataset.id)].obs = e.target.value; });
-
-    $('#tExcel')?.addEventListener('click', e => { const cod = p => estado[p.id].codigo; const presentes = lista.filter(p => Number(S.codMap[cod(p)]?.dia_trabajado) > 0 || cod(p) === 'I').map(p => ({ ...p, cod: cod(p) })); conCarga(e.currentTarget, () => exportarPresentesExcel(presentes, fecha), 'Generando Excel…'); });
-    if (!cerrado) {
-      $('#tCopiar').onclick = () => { lista.forEach(p => { if (!estado[p.id].codigo && estado[p.id].prog) { estado[p.id].codigo = estado[p.id].prog; estado[p.id].sug = false; } }); pintar(); };
-      $('#tGuardar').onclick = guardar;
-      if ($('#tChkTodos')) $('#tChkTodos').onchange = e => { lista.forEach(p => e.target.checked ? marcados.add(p.id) : marcados.delete(p.id)); pintar(); };
-      $('#tCont').querySelectorAll('[data-lote]').forEach(b => b.onclick = () => { marcados.forEach(id => { estado[id].codigo = b.dataset.lote; estado[id].sug = false; }); pintar(); });
-      if ($('#tLoteSup')) $('#tLoteSup').onclick = () => { marcados.forEach(id => { estado[id].codigo = ''; estado[id].sug = false; }); pintar(); };
-      if ($('#tLoteLimpiar')) $('#tLoteLimpiar').onclick = () => { marcados.clear(); pintar(); };
+    const tb = $('#tTabla');
+    if (editable && tb) {
+      tb.onmousedown = e => {
+        const td = e.target.closest('td.d.edit'); if (!td) return;
+        e.preventDefault();
+        const k = td.dataset.k;
+        const [pid, d] = k.split('|');
+        act = { r: lista.findIndex(p => p.id === Number(pid)), c: dias.indexOf(d) };
+        if (e.ctrlKey || e.metaKey) { sel.has(k) ? sel.delete(k) : sel.add(k); anc = k; }
+        else if (e.shiftKey && anc) sel = new Set(rango(anc, k));
+        else { sel = new Set([k]); anc = k; dragging = true; }
+        pintar();
+      };
+      tb.onmouseover = e => {
+        if (!dragging || !anc) return;
+        const td = e.target.closest('td.d.edit'); if (!td) return;
+        sel = new Set(rango(anc, td.dataset.k));
+        tb.querySelectorAll('td.d').forEach(x => x.classList.toggle('sel', sel.has(x.dataset.k)));
+      };
+      $('#tCont').querySelectorAll('.tSave').forEach(b => b.onclick = () => guardarDias([b.dataset.d]));
+      $('#tCont').querySelectorAll('.tcod').forEach(b => b.onclick = () => { cambiarCod(objetivo(), b.dataset.c); pintar(); });
+      $('#tGuardarTodo').onclick = () => guardarDias(diasPend());
     }
   }
-  async function guardar() {
-    const lista = candidatos();
-    const up = [], del = [];
-    lista.forEach(p => { const e = estado[p.id];
-      if (e.codigo && (cambiado(e) || e.obs)) up.push({ personal_id: p.id, fecha, codigo: e.codigo, observacion: e.obs || null, proyecto_id: e.proy || null });
-      if (!e.codigo && e.guardado) del.push(p.id); });
-    if (!up.length && !del.length) { toast('No hay cambios por guardar.'); return; }
-    $('#tGuardar').disabled = true;
-    try {
-      if (up.length) await upsertLotes('tareo', up, 'personal_id,fecha');
-      if (del.length) { const { error } = await sb.from('tareo').delete().eq('fecha', fecha).in('personal_id', del); if (error) throw error; }
-      up.forEach(r => { estado[r.personal_id].guardado = r.codigo; estado[r.personal_id].proyG = r.proyecto_id; estado[r.personal_id].sug = false; }); del.forEach(id => estado[id].guardado = '');
-      toast(`Tareo guardado: ${up.length} registros${del.length ? `, ${del.length} borrados` : ''}.`); pintar();
-    } catch (e) { toast(errMsg(e), true); $('#tGuardar').disabled = false; }
-  }
-  // Teclado de la vista de tareo (solo mientras la tabla está en pantalla)
+
+  // Un solo registro de los eventos globales de la vista
+  if (S._tareoUp) document.removeEventListener('mouseup', S._tareoUp);
+  S._tareoUp = () => { dragging = false; };
+  document.addEventListener('mouseup', S._tareoUp);
   if (S._tareoKey) document.removeEventListener('keydown', S._tareoKey);
+  const ATAJO = { a: 'A', n: 'An', m: 'MD', d: 'DL', i: 'I', p: 'P', f: 'F', v: 'V', c: 'AC', x: 'DM', r: 'R', t: 'TC', l: 'LQ' };
   S._tareoKey = e => {
-    if (!$('#tCont')?.isConnected || !$('#modal').classList.contains('hidden') || cerrado) return;
+    if (!$('#tTabla')?.isConnected || !$('#modal').classList.contains('hidden') || !editable) return;
     if (e.target.closest?.('input,select,textarea,[contenteditable]')) { if (e.key === 'Escape') e.target.blur(); return; }
-    const lista = listaAct; if (!lista.length || e.ctrlKey || e.metaKey || e.altKey) return;
-    const aplicar = c => { const ids = marcados.size ? [...marcados] : [lista[act]?.id]; ids.forEach(id => { if (id == null) return; estado[id].codigo = c; estado[id].sug = false; }); pintar(); };
-    if (e.key === 'ArrowDown' || e.key === 'Enter') { act = Math.min(lista.length - 1, act + 1); pintar(); e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); pintar(); e.preventDefault(); }
-    else if (e.key === 'Delete' || e.key === 'Backspace') { aplicar(''); e.preventDefault(); }
-    else if (e.key === 'Escape') { marcados.clear(); pintar(); }
-    else { const c = ATAJO[e.key.toLowerCase()]; if (c && codOk(c)) { aplicar(c); e.preventDefault(); } }
+    if (e.ctrlKey || e.metaKey || e.altKey || !lista.length) return;
+    const mover = (dr, dc) => { act = { r: Math.min(lista.length - 1, Math.max(0, act.r + dr)), c: Math.min(dias.length - 1, Math.max(0, act.c + dc)) }; sel = new Set([key(lista[act.r].id, dias[act.c])]); anc = [...sel][0]; pintar(); e.preventDefault(); };
+    if (e.key === 'ArrowDown' || e.key === 'Enter') return mover(1, 0);
+    if (e.key === 'ArrowUp') return mover(-1, 0);
+    if (e.key === 'ArrowRight') return mover(0, 1);
+    if (e.key === 'ArrowLeft') return mover(0, -1);
+    if (e.key === 'Delete' || e.key === 'Backspace') { cambiarCod(objetivo(), ''); pintar(); e.preventDefault(); return; }
+    if (e.key === 'Escape') { sel = new Set(); pintar(); return; }
+    const c = ATAJO[e.key.toLowerCase()];
+    if (c && S.cod.some(x => x.codigo === c)) { cambiarCod(objetivo(), c); pintar(); e.preventDefault(); }
   };
   document.addEventListener('keydown', S._tareoKey);
   pintar();
