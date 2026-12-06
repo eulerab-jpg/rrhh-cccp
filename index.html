@@ -565,7 +565,7 @@ async function avisosCumple() {
   if (!lista.length) return;
   const tarjetas = await Promise.all(lista.map(async ({ f, p }) => {
     const nombre = titulo(p.apellidos_nombres), cargo = p.cargo ? ` (${titulo(p.cargo)})` : '';
-    const txt = `${f === h ? 'Hoy es' : 'Mañana es'} el cumpleaños de ${nombre}${cargo}.\n\nDesde el equipo del CCCP le deseamos un feliz cumpleaños, que pase un día muy bonito con su familia y que este nuevo año le traiga salud y buenos proyectos. ¡Felicidades!`;
+    const txt = `${f === h ? 'Hoy es' : 'Mañana es'} el cumpleaños de ${nombre}${cargo}.\n\nDesde el equipo del CCCP le deseamos un feliz cumpleaños, que pase un día muy bonito con su familia si esta en casa y si se encuentra en la Unidad, al lado de sus compañeros de trabajo, y que este nuevo año le traiga salud y buenos proyectos. ¡Felicidades!`;
     const foto = await urlFoto(p);
     return `<div class="par" data-cum="${p.id}" style="display:flex;gap:12px;align-items:flex-start;margin-top:8px">
       ${foto ? `<img src="${foto}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:6px;border:1px solid var(--borde)">` : '<div class="sinFoto" style="width:90px;height:110px">Sin foto</div>'}
