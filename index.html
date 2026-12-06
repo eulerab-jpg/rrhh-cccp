@@ -195,6 +195,7 @@ header .autor{display:block;font-weight:400;color:var(--suave);font-size:11px}
     <div class="usr"><span id="uNom"></span><br><span id="uRol"></span> · <a href="#" id="bSalir">Salir</a></div>
   </header>
   <nav id="nav"></nav>
+  <div id="avisos"></div>
   <main id="view"></main>
 </div>
 
@@ -535,6 +536,64 @@ function proyDe(pid, fecha) {
   for (const a of S.asig) if (a.personal_id === pid && a.desde <= fecha && (!a.hasta || a.hasta >= fecha) && (!best || a.desde > best.desde || (a.desde === best.desde && a.id > best.id))) best = a;
   return best ? best.proyecto_id : S.principal;
 }
+/* LQ = liquidado de un proyecto determinado. Cierra la asignación vigente del trabajador en esa fecha.
+   Si luego vuelve a trabajar en otro proyecto, se le asigna uno nuevo (mismo personal y mismo código).
+   Al quitar un LQ, se reabre la asignación que él cerró. */
+async function liquidarEnProyecto(pid, fecha, liquidar) {
+  const a = S.asig.filter(x => x.personal_id === pid && x.desde <= fecha && (!x.hasta || x.hasta >= fecha))
+    .sort((x, y) => y.desde.localeCompare(x.desde) || y.id - x.id)[0];
+  if (!a) return;   // sin asignación: el trabajador está en el proyecto principal y el LQ queda solo como código
+  const nuevo = liquidar ? fecha : (a.hasta === fecha ? null : undefined);
+  if (nuevo === undefined || nuevo === a.hasta) return;
+  const { error } = await sb.from('asignaciones').update({ hasta: nuevo }).eq('id', a.id);
+  if (error) throw error;
+  a.hasta = nuevo;
+}
+/* Aviso de cumpleaños: aparece el día anterior (y el mismo día). Genera el mensaje con la foto para enviarlo al grupo. */
+const titulo = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+async function avisosCumple() {
+  const cont = $('#avisos'); cont.innerHTML = '';
+  if (!puedeTarear()) return;
+  const h = hoy(), manana = addDias(h, 1);
+  if (localStorage.getItem('cumpleOcultos') === h) return;
+  const { data, error } = await sb.from('personal_privado').select('personal_id,fecha_nacimiento').not('fecha_nacimiento', 'is', null);
+  if (error) throw error;
+  const lista = (data || []).map(r => {
+    const f = [h, manana].find(x => r.fecha_nacimiento.slice(5) === x.slice(5));
+    return f ? { f, p: S.pMap[r.personal_id] } : null;
+  }).filter(x => x && x.p && ['ACTIVO', 'PROCESO'].includes(x.p.estado)).sort((a, b) => a.f.localeCompare(b.f));
+  if (!lista.length) return;
+  const tarjetas = await Promise.all(lista.map(async ({ f, p }) => {
+    const nombre = titulo(p.apellidos_nombres), cargo = p.cargo ? ` (${titulo(p.cargo)})` : '';
+    const txt = `${f === h ? 'Hoy es' : 'Mañana es'} el cumpleaños de ${nombre}${cargo}.\n\nDesde el equipo del CCCP le deseamos un feliz cumpleaños, que pase un día muy bonito con su familia y que este nuevo año le traiga salud y buenos proyectos. ¡Felicidades!`;
+    const foto = await urlFoto(p);
+    return `<div class="par" data-cum="${p.id}" style="display:flex;gap:12px;align-items:flex-start;margin-top:8px">
+      ${foto ? `<img src="${foto}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:6px;border:1px solid var(--borde)">` : '<div class="sinFoto" style="width:90px;height:110px">Sin foto</div>'}
+      <div style="flex:1;min-width:0">
+        <b>${f === h ? 'Hoy' : 'Mañana'} · ${fmtF(f)} · ${esc(nombre)}</b>
+        <textarea class="cumTxt" rows="4" style="width:100%;margin-top:4px">${esc(txt)}</textarea>
+        <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="cumCopiar">Copiar mensaje</button>
+          ${foto ? '<button type="button" class="cumFoto">Descargar foto</button>' : ''}
+        </div></div></div>`;
+  }));
+  cont.innerHTML = `<div class="panel" style="margin:8px 12px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:14px">Cumpleaños para avisar al grupo de WhatsApp</h3>
+      <button type="button" id="cumOcultar">Ocultar por hoy</button></div>
+    ${tarjetas.join('')}</div>`;
+  cont.querySelector('#cumOcultar').onclick = () => { localStorage.setItem('cumpleOcultos', h); cont.innerHTML = ''; };
+  cont.querySelectorAll('[data-cum]').forEach(el => {
+    const p = S.pMap[Number(el.dataset.cum)];
+    el.querySelector('.cumCopiar').onclick = () => navigator.clipboard.writeText(el.querySelector('.cumTxt').value).then(() => toast('Mensaje copiado. Pégalo en el grupo.'), () => toast('No se pudo copiar.', true));
+    el.querySelector('.cumFoto')?.addEventListener('click', async () => {
+      const url = await urlFoto(p);
+      try {
+        const blob = await (await fetch(url)).blob(), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'cumple-' + titulo(p.apellidos_nombres).replace(/\s+/g, '-') + '.jpg'; a.click();
+      } catch { window.open(url, '_blank'); }
+    });
+  });
+}
 function chipProy(id) { const p = S.prMap[id]; if (!p) return ''; return `<span class="chip" style="background:${p.color}22;color:${p.color};border:1px solid ${p.color}55">${esc(p.codigo)}</span>`; }
 const variosProyectos = () => S.proyectos.filter(p => p.estado === 'ACTIVO').length > 1;
 
@@ -690,6 +749,7 @@ async function iniciar() {
   $('#view').innerHTML = '<div class="carga">Cargando datos…</div>';
   await cargarBase();
   armarNav();
+  avisosCumple().catch(e => console.error('avisos', e));
   const qr = new URLSearchParams(location.search).get('qr');
   if (qr) { const p = S.personal.find(x => x.qr_token === qr); if (p) { ir('personal'); setTimeout(() => verFicha(p.id), 300); return; } }
   ir(S.rol === 'CONSULTA' ? 'panel' : 'tareo');
@@ -1157,8 +1217,8 @@ async function vRoster(t) {
   // Teclado con la selección activa: Suprimir borra las celdas seleccionadas; Esc cancela la selección.
   if (S._rosterKey) document.removeEventListener('keydown', S._rosterKey);
   S._rosterKey = e => {
-    if (!sel.size || !document.getElementById('selBar') || !$('#rCont')?.isConnected) return;
-    if (e.target.closest?.('input,select,textarea,[contenteditable]')) return;
+    if (!sel.size || !document.getElementById('selBar') || !$('#rCont')?.isConnected || !$('#modal').classList.contains('hidden')) return;
+    if (e.target.closest?.('input,textarea,[contenteditable]')) return;   // solo campos de texto; el selector y los botones sí
     if (e.key === 'Delete' || e.key === 'Supr') { e.preventDefault(); aplicarLote(''); }
     else if (e.key === 'Escape') { e.preventDefault(); sel = new Set(); marcarSel(); }
   };
@@ -1182,7 +1242,7 @@ async function vRoster(t) {
         const editable = esRes() || (S.rol === 'ADMIN' && d <= h);
         const pc = proyCelda(p.id, d), otro = fp && c && pc !== fp;
         const cls = ['d', r?.fuente === 'PROGRAMADO' ? 'prog' : '', otro ? 'otro' : '', d === h ? 'hoy' : '', dsem(d) === 'mié' ? 'cambio' : '', editable ? 'edit' : '', editable && modoSel ? 'selmodo' : '', sel.has(key(p.id, d)) ? 'sel' : ''].filter(Boolean).join(' ');
-        const tip = variosProyectos() && c ? ` title="${esc(S.prMap[pc]?.nombre || '')}"` : '';
+        const tip = c === 'LQ' ? ` title="${esc('Liquidado de ' + (S.prMap[pc]?.codigo || 'proyecto principal') + ' · ' + fmtF(d))}"` : variosProyectos() && c ? ` title="${esc(S.prMap[pc]?.nombre || '')}"` : '';
         return `<td class="${cls}" data-p="${p.id}" data-d="${d}"${tip} style="${k ? `background:${k.color};color:#fff` : ''}">${esc(c)}</td>`;
       }).join('');
       const s = sal[p.id];
@@ -1237,8 +1297,7 @@ async function vRoster(t) {
     bar.innerHTML = `<span title="Arrastra para mover" style="cursor:move;color:var(--suave);font-size:16px;user-select:none">⠿</span><b>${sel.size} celda${sel.size === 1 ? '' : 's'} seleccionada${sel.size === 1 ? '' : 's'}</b>
       ${esRes() ? `<select id="selDest"><option value="programacion" ${defDest === 'programacion' ? 'selected' : ''}>Programación</option><option value="tareo" ${defDest === 'tareo' ? 'selected' : ''}>Tareo real</option></select>` : '<span style="color:var(--suave);font-size:12px">Se guarda como tareo real</span>'}
       <div class="cods">${S.cod.map(c => `<button data-c="${c.codigo}" style="background:${c.color}" title="${esc(c.descripcion)}">${c.codigo}</button>`).join('')}
-      <button data-c="" style="background:#fff;color:var(--rojo);border:1px solid #f0c4c4">Borrar</button></div>
-      <button id="selCancelar" title="Cancelar selección (Esc)" style="background:#fff;color:var(--suave);border:1px solid var(--borde)">✕ Cancelar</button>`;
+      </div>`;
     document.body.appendChild(bar);
     // Barra movible: se arrastra desde cualquier parte que no sea un botón, select o input; la posición se recuerda.
     bar.style.cursor = 'move';
@@ -1259,7 +1318,6 @@ async function vRoster(t) {
       addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
     });
     bar.querySelector('.cods').onclick = e => { const b = e.target.closest('button'); if (b) aplicarLote(b.dataset.c); };
-    bar.querySelector('#selCancelar').onclick = () => { sel = new Set(); marcarSel(); };
   }
 
   async function aplicarLote(codigo) {
@@ -1273,6 +1331,11 @@ async function vRoster(t) {
         await upsertLotes(tabla, filas, 'personal_id,fecha');
       } else {
         for (const [d, pids] of Object.entries(porFecha)) { const { error } = await sb.from(tabla).delete().eq('fecha', d).in('personal_id', pids); if (error) throw error; }
+      }
+      for (const k of sel) {
+        const [pid, d] = k.split('|');
+        const prev = tabla === 'tareo' ? ros[k]?.codigo_tareo : ros[k]?.codigo_programado;
+        if (codigo === 'LQ' || prev === 'LQ') await liquidarEnProyecto(Number(pid), d, codigo === 'LQ');
       }
       sel.forEach(k => { const [pid, d] = k.split('|'); const x = ros[k] ??= { personal_id: Number(pid), fecha: d };
         if (tabla === 'tareo') x.codigo_tareo = codigo || null; else x.codigo_programado = codigo || null;
@@ -1468,9 +1531,11 @@ function popCelda(td, ros, repintar) {
     const b = e.target.closest('button'); if (!b) return;
     const tabla = esRes() ? pop.querySelector('input[name=pm]:checked').value : 'tareo';
     const c = b.dataset.c;
+    const prev = tabla === 'tareo' ? r?.codigo_tareo : r?.codigo_programado;
     try {
       if (c) { const { error } = await sb.from(tabla).upsert({ personal_id: pid, fecha: d, codigo: c }, { onConflict: 'personal_id,fecha' }); if (error) throw error; }
       else { const { error } = await sb.from(tabla).delete().eq('personal_id', pid).eq('fecha', d); if (error) throw error; }
+      if (c === 'LQ' || prev === 'LQ') await liquidarEnProyecto(pid, d, c === 'LQ');
       const x = ros[pid + '|' + d] ??= { personal_id: pid, fecha: d };
       if (tabla === 'tareo') x.codigo_tareo = c || null; else x.codigo_programado = c || null;
       x.codigo = x.codigo_tareo || x.codigo_programado || ''; x.fuente = x.codigo_tareo ? 'TAREO' : 'PROGRAMADO';
@@ -1765,7 +1830,7 @@ async function verFicha(id) {
         <div><img src="${qrImg}" alt="Código de barras" style="width:160px;height:48px;object-fit:fill;background:#fff"><br><small>${esc(p.codigo)} · DNI ${esc(p.dni)}</small></div></div>
     </div>
     ${S.proyectos.length > 1 || asigs.length ? `<h3 style="font-size:14px;margin:14px 0 6px">Asignación a proyectos</h3>
-      ${asigs.length ? `<table><thead><tr><th>Proyecto</th><th>Desde</th><th>Hasta</th><th>Observación</th><th></th></tr></thead><tbody>${asigs.map(a => `<tr><td>${chipProy(a.proyecto_id)} ${esc(S.prMap[a.proyecto_id]?.nombre || '')}</td><td>${fmtF(a.desde)}</td><td>${a.hasta ? fmtF(a.hasta) : 'sin fecha fin'}</td><td>${esc(a.observacion || '')}</td>
+      ${asigs.length ? `<table><thead><tr><th>Proyecto</th><th>Desde</th><th>Hasta</th><th>Observación</th><th></th></tr></thead><tbody>${asigs.map(a => `<tr><td>${chipProy(a.proyecto_id)} ${esc(S.prMap[a.proyecto_id]?.nombre || '')} ${a.hasta && a.hasta <= hoy() ? '<span class="chip gris" title="Liquidado de este proyecto. Conserva su código; para volver a trabajar, asígnelo a otro proyecto abajo.">Liquidado</span>' : ''}</td><td>${fmtF(a.desde)}</td><td>${a.hasta ? fmtF(a.hasta) : 'sin fecha fin'}</td><td>${esc(a.observacion || '')}</td>
         <td>${puedeTarear() ? `<button class="peligro" data-qasig="${a.id}">Quitar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<div style="color:var(--suave)">Sin asignaciones: todo su tareo va a ${esc(S.prMap[S.principal]?.nombre || 'el proyecto principal')}.</div>`}
       ${puedeTarear() ? `<div class="barra" style="margin-top:8px"><div><label>Proyecto</label><select id="asP">${S.proyectos.filter(x => x.estado === 'ACTIVO').map(x => `<option value="${x.id}">${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join('')}</select></div>
