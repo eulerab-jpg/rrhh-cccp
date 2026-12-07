@@ -1095,10 +1095,24 @@ async function vTareo(t) {
     <div class="barra">
       <div><label>Mes</label><input type="month" id="tMes" value="${ym}"></div>
       ${htmlFiltros()}
+      <div><label>Día a exportar</label><input type="date" id="tDia" value="${h}" max="${h}"></div>
+      <div><button type="button" id="tExcel" title="Descarga en Excel el personal en guardia del día elegido (respeta los filtros)">Exportar Excel</button></div>
     </div>
     <div id="tCont"><div class="carga">Cargando…</div></div>`;
   $('#tMes').onchange = e => { S.tMes = e.target.value; vTareo(); };
   enlazarFiltros($('#view'), () => pintar());
+  $('#tExcel').onclick = async () => {
+    const f = $('#tDia').value || h;
+    try {
+      const r = await traerRoster(f, f);
+      const en = S.personal
+        .filter(p => p.estado !== 'BAJA' || r[p.id + '|' + f])
+        .filter(p => filtrar([p], false).length)
+        .map(p => { const x = r[p.id + '|' + f]; return { dni: p.dni, apellidos_nombres: p.apellidos_nombres, cod: x?.codigo_tareo || x?.codigo_programado || '' }; })
+        .filter(p => p.cod && (Number(S.codMap[p.cod]?.dia_trabajado) > 0 || p.cod === 'I'));
+      await exportarPresentesExcel(en, f);
+    } catch (e) { toast(errMsg(e), true); }
+  };
   const [ros, cier] = await Promise.all([traerRoster(desde, dias.length ? hasta : desde),
     sb.from('cierres').select('periodo').eq('periodo', desde)]);
   if (!vigente(tk)) return;
