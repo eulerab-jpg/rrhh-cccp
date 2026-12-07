@@ -922,6 +922,7 @@ const VISTAS = [
   ['personal', 'Personal', () => true],
   ['ingreso', 'Ingreso / Egreso', () => true],
   ['exportar', 'Exportar OCP', () => puedeTarear()],
+  ['resumen', 'Resumen fuerza laboral', () => esRes()],
   ['solicitudes', 'Solicitudes', () => puedeTarear()],
   ['ajustes', 'Usuarios y ajustes', () => esRes()],
   ['auditoria', 'Auditoría', () => esRes()]];
@@ -938,7 +939,7 @@ function ir(v) {
   S.vista = v; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('act', b.dataset.v === v));
   document.getElementById('selBar')?.remove();
   $('#view').innerHTML = '<div class="carga">Cargando…</div>';
-  ({ tareo: vTareo, roster: vRoster, panel: vPanel, liquid: vLiquid, personal: vPersonal, ingreso: vIngreso, exportar: vExportar, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
+  ({ tareo: vTareo, roster: vRoster, panel: vPanel, liquid: vLiquid, personal: vPersonal, ingreso: vIngreso, exportar: vExportar, resumen: vResumen, solicitudes: vSolicitudes, ajustes: vAjustes, auditoria: vAuditoria })[v](t)
     .catch(e => { if (!vigente(t)) return; console.error(e); $('#view').innerHTML = `<div class="aviso">Error: ${esc(errMsg(e))}</div>`; });
 }
 
@@ -2079,6 +2080,72 @@ async function vIngreso(t) {
   };
   if ($('#ieCopS')) $('#ieCopS').onclick = copiar(salen, 'SALEN', fS);
   if ($('#ieCopI')) $('#ieCopI').onclick = copiar(ingresan, 'INGRESAN', fI);
+}
+
+/* ---------------- resumen de fuerza laboral (solo residente) ---------------- */
+// Guardia de miércoles a martes. Presentes = jornales según dia_trabajado del código (A, AC y An = 1; MD = 0,5).
+// HH = jornales × horas_dia_ocp. Libres ganados = jornales × factor_libre. Costo = (HH + libres ganados × horas) × costo por HH.
+async function vResumen(t) {
+  const tk = t ?? ++NAV;
+  const base = S.resDia || hoy();
+  const dow = new Date(base + 'T12:00:00').getDay();          // 0 = domingo … 3 = miércoles
+  const ini = addDias(base, -((dow - 3 + 7) % 7)), fin = addDias(ini, 6);
+  const dias = []; for (let d = ini; d <= fin; d = addDias(d, 1)) dias.push(d);
+  $('#view').innerHTML = `
+    <div class="barra">
+      <div><label>Día de la semana</label><input type="date" id="rDia" value="${base}"></div>
+      <div><label>Guardia (miércoles a martes)</label><input value="${fmtF(ini)} al ${fmtF(fin)}" disabled size="26"></div>
+      <div><label>Costo por HH (S/), opcional</label><input type="number" id="rCosto" min="0" step="0.01" value="${S.resCosto || ''}" placeholder="Ej. 12.50" size="8"></div>
+    </div>
+    <div id="rCont"><div class="carga">Cargando…</div></div>`;
+  $('#rDia').onchange = e => { S.resDia = e.target.value; vResumen(); };
+  const ros = await traerRoster(ini, fin);
+  if (!vigente(tk)) return;
+  const fac = Number(S.cfg.factor_libre || 0.5), horas = Number(S.cfg.horas_dia_ocp || 10);
+  const grupos = {};
+  const G = g => grupos[g] ??= { area: g, personas: 0, dia: 0, noc: 0, libres: 0, jornales: 0 };
+  S.personal.forEach(p => {
+    const gr = G(p.grupo_roster || 'Sin área');
+    let tiene = false;
+    dias.forEach(d => {
+      const x = ros[p.id + '|' + d];
+      const cod = x?.codigo_tareo || x?.codigo_programado || '';
+      if (!cod) return;
+      tiene = true;
+      const info = S.codMap[cod], dt = Number(info?.dia_trabajado || 0);
+      if (dt > 0) { gr.jornales += dt; if (info.es_noche) gr.noc += dt; else gr.dia += dt; }
+      if (info?.es_libre) gr.libres++;
+    });
+    if (tiene) gr.personas++;
+  });
+  const n = dias.length;
+  const f2 = v => v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function pintarRes() {
+    const costo = Number(S.resCosto) || 0;
+    const filas = Object.values(grupos).filter(g => g.personas).sort((a, b) => a.area.localeCompare(b.area, 'es'));
+    const tot = filas.reduce((a, g) => { for (const k of ['personas', 'dia', 'noc', 'libres', 'jornales']) a[k] += g[k]; return a; },
+      { area: 'Total', personas: 0, dia: 0, noc: 0, libres: 0, jornales: 0 });
+    const fila = (g, negrita) => {
+      const hh = g.jornales * horas, ganados = g.jornales * fac, pres = (g.dia + g.noc) / n;
+      const costoTot = (hh + ganados * horas) * costo;
+      return `<tr${negrita ? ' style="font-weight:bold"' : ''}><td>${esc(g.area)}</td><td class="num">${g.personas}</td>
+        <td class="num">${(g.dia / n).toFixed(1)}</td><td class="num">${(g.noc / n).toFixed(1)}</td><td class="num">${pres.toFixed(1)}</td>
+        <td class="num">${(g.libres / n).toFixed(1)}</td><td class="num">${g.libres}</td>
+        <td class="num">${g.jornales.toFixed(1)}</td><td class="num">${hh.toFixed(0)}</td><td class="num">${ganados.toFixed(1)}</td>
+        ${costo ? `<td class="num">${f2(costoTot)}</td>` : ''}</tr>`;
+    };
+    $('#rCont').innerHTML = `
+      <p style="font-size:13px;margin:6px 0 12px">Promedios por día de la guardia (${n} días). Libres = días de descanso (DL) del personal en la semana.
+      HH = jornales × ${horas} horas. Libres ganados = jornales × ${fac} (2x1). Costo estimado = (HH + libres ganados × ${horas} h) × costo por HH, sin guardar.</p>
+      ${filas.length ? `<div class="tabla-wrap"><table class="grilla"><thead><tr>
+        <th class="nom">Área</th><th class="acum">Personal</th><th class="acum">Presentes día</th><th class="acum">Presentes noche</th>
+        <th class="acum">Total presentes</th><th class="acum">Libres prom./día</th><th class="acum">Libres en semana</th>
+        <th class="acum">Jornales</th><th class="acum">HH</th><th class="acum">Libres ganados</th>${costo ? '<th class="acum">Costo estimado (S/)</th>' : ''}</tr></thead>
+        <tbody>${filas.map(g => fila(g)).join('')}${fila(tot, true)}</tbody></table></div>`
+        : '<div class="carga">Sin personal con registro en esta guardia.</div>'}`;
+  }
+  pintarRes();
+  $('#rCosto').onchange = e => { S.resCosto = Number(e.target.value) || 0; pintarRes(); };
 }
 
 async function vExportar(t) {
