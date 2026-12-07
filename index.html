@@ -2085,9 +2085,8 @@ async function vIngreso(t) {
 /* ---------------- resumen de fuerza laboral (solo residente) ---------------- */
 // Presentes = jornales según dia_trabajado del código (A, AC y An = 1; MD = 0,5).
 // HH trabajadas = jornales × horas_dia_ocp. Libres ganados = jornales × factor_libre (horas = días × horas_dia_ocp).
-// Costo por HH de cada persona = remuneración × 1,5 (beneficios sociales +50 %) ÷ HH pagadas de ese mes,
-// donde HH pagadas del mes = (jornales del mes + libres ganados del mes) × horas_dia_ocp.
-// Así, el costo de un mes completo de cada persona suma exactamente remuneración × 1,5.
+// Costo: si se ingresa un costo por HH, se usa: (HH + horas de libres) × costo.
+// Si no, costo por HH de cada persona = remuneración × 1,5 ÷ HH pagadas de su mes (trabajadas + libres ganados).
 const RES_COL = ['#018e64', '#91d3ee', '#ef6c00', '#1a237e', '#c62828', '#7b5ea7', '#8d6e63', '#26a69a', '#ffb300', '#5c6bc0', '#ec407a', '#78909c'];
 const RES_CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
 const RES_BENEF = 1.5;
@@ -2107,20 +2106,22 @@ function diasDelMes(m) {
 async function vResumen(t) {
   const tk = t ?? ++NAV;
   const h = hoy();
-  const modo = S.resModo || 'semana';                       // semana | mes | acum
+  const modo = S.resModo || 'semana';                       // dia | semana | mes | acum
   const base = S.resDia || h;
   let ini, fin;
-  if (modo === 'semana') { const dow = new Date(base + 'T12:00:00').getDay(); ini = addDias(base, -((dow - 3 + 7) % 7)); fin = addDias(ini, 6); }
+  if (modo === 'dia') { ini = base; fin = base; }
+  else if (modo === 'semana') { const dow = new Date(base + 'T12:00:00').getDay(); ini = addDias(base, -((dow - 3 + 7) % 7)); fin = addDias(ini, 6); }
   else if (modo === 'mes') { ini = base.slice(0, 7) + '-01'; fin = finMes(base.slice(0, 7)); }
   else { ini = S.cfg.saldo_desde || '2026-10-01'; fin = h; }
-  if (modo !== 'semana' && fin > h) fin = h;               // mes en curso y acumulado: solo días ya ocurridos
+  if (modo !== 'semana' && modo !== 'dia' && fin > h) fin = h;   // mes en curso y acumulado: solo días ya ocurridos
   const dias = []; for (let d = ini; d <= fin; d = addDias(d, 1)) dias.push(d);
   const n = dias.length || 1;
   $('#view').innerHTML = `
     <div class="barra">
-      <div><label>Vista</label><select id="rModo"><option value="semana">Semana (miércoles a martes)</option><option value="mes">Mes</option><option value="acum">Acumulado</option></select></div>
+      <div><label>Vista</label><select id="rModo"><option value="dia">Día</option><option value="semana">Semana (miércoles a martes)</option><option value="mes">Mes</option><option value="acum">Acumulado</option></select></div>
       <div><label>Fecha de referencia</label><input type="date" id="rDia" value="${base}"></div>
       <div><label>Periodo</label><input value="${fmtF(ini)} al ${fmtF(fin)}" disabled size="24"></div>
+      <div><label>Costo por HH (S/), opcional</label><input type="number" id="rCosto" min="0" step="0.01" value="${S.resCosto || ''}" placeholder="Automático" size="10"></div>
     </div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rModo').value = modo;
@@ -2140,7 +2141,6 @@ async function vResumen(t) {
   (priv.data || []).forEach(r => { if (Number(r.remuneracion) > 0) remu[r.personal_id] = Number(r.remuneracion); });
   const codigoDe = (pid, d) => { const x = rosM[d.slice(0, 7)][pid + '|' + d]; return x?.codigo_tareo || x?.codigo_programado || ''; };
   const dtDe = cod => Number(S.codMap[cod]?.dia_trabajado || 0);
-  // HH pagadas de cada persona en cada mes: (jornales + libres ganados) × horas
   const hhMes = {};
   S.personal.forEach(p => meses.forEach(m => {
     const jor = diasDelMes(m).reduce((a, d) => a + dtDe(codigoDe(p.id, d)), 0);
@@ -2171,26 +2171,36 @@ async function vResumen(t) {
   const f2 = v => v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const kpi = (lab, val) => `<div style="flex:1;min-width:150px;border:1px solid var(--borde);border-radius:8px;padding:10px 12px;background:#fff">
     <span style="font-size:12px;color:var(--suave)">${lab}</span><br><b style="font-size:20px">${val}</b></div>`;
+  const etiquetaModo = { dia: 'Un solo día', semana: 'Semana de miércoles a martes', mes: 'Mes (hasta hoy si está en curso)', acum: 'Acumulado desde el inicio del saldo' }[modo];
 
   function pintarRes() {
+    const manual = Number(S.resCosto) || 0;
+    const costoG = g => manual ? (g.hh + g.hhLib) * manual : g.costo;
     const filas = Object.values(cargos).filter(g => g.ids.size).sort((a, b) => b.jornales - a.jornales || a.cargo.localeCompare(b.cargo, 'es'));
-    const tot = filas.reduce((a, g) => { for (const k of ['dia', 'noc', 'libres', 'jornales', 'hh', 'hhLib', 'costo']) a[k] += g[k]; return a; },
+    const tot = filas.reduce((a, g) => { for (const k of ['dia', 'noc', 'libres', 'jornales', 'hh', 'hhLib']) a[k] += g[k]; a.costo += costoG(g); return a; },
       { dia: 0, noc: 0, libres: 0, jornales: 0, hh: 0, hhLib: 0, costo: 0 });
     const hhTot = tot.hh + tot.hhLib, costoHHTot = hhTot ? tot.costo / hhTot : 0;
     const fila = (g, negrita) => {
-      const hhG = g.hh + g.hhLib;
+      const hhG = g.hh + g.hhLib, c = costoG(g);
       return `<tr${negrita ? ' style="font-weight:bold"' : ''}><td>${esc(g.cargo)}</td><td class="num">${g.ids?.size ?? personas.size}</td>
         <td class="num">${(g.dia / n).toFixed(1)}</td><td class="num">${(g.noc / n).toFixed(1)}</td><td class="num">${((g.dia + g.noc) / n).toFixed(1)}</td>
         <td class="num">${(g.libres / n).toFixed(1)}</td><td class="num">${g.libres}</td>
+        <td class="num">${g.jornales.toFixed(1)}</td>
         <td class="num">${g.hh.toFixed(0)}</td><td class="num">${g.hhLib.toFixed(0)}</td>
-        <td class="num">${hhG ? f2(g.costo / hhG) : '–'}</td><td class="num">${f2(g.costo)}</td></tr>`;
+        <td class="num">${hhG ? f2(c / hhG) : '–'}</td><td class="num">${f2(c)}</td></tr>`;
     };
     const totFila = { cargo: 'Total', ids: { size: personas.size }, ...tot };
+    const cajaCargos = `<div class="panel" style="margin-bottom:14px"><h3>Personal y jornales por cargo</h3>
+      <div class="tabla-wrap"><table class="grilla"><thead><tr><th class="nom">Cargo</th><th class="acum">Personas</th><th class="acum">Jornales acumulados</th><th class="acum">Jornales por persona</th></tr></thead>
+      <tbody>${filas.map(g => `<tr><td>${esc(g.cargo)}</td><td class="num"><b>${g.ids.size}</b></td><td class="num">${g.jornales.toFixed(1)}</td><td class="num">${(g.jornales / g.ids.size).toFixed(1)}</td></tr>`).join('')}
+      <tr style="font-weight:bold"><td>Total</td><td class="num">${personas.size}</td><td class="num">${tot.jornales.toFixed(1)}</td><td class="num">${personas.size ? (tot.jornales / personas.size).toFixed(1) : '–'}</td></tr></tbody></table></div></div>`;
     $('#rCont').innerHTML = `
-      <p style="font-size:13px;margin:6px 0 12px">Promedios por día sobre ${n} días. Libres = días de descanso (DL). Costo por HH = remuneración × ${RES_BENEF} (beneficios sociales +50 %) repartido entre las HH pagadas del mes de cada persona (trabajadas + libres ganados).
-      ${sinRemu.size ? `<br><b>Sin remuneración registrada:</b> ${sinRemu.size} persona(s) con días trabajados no entran al costo.` : ''}</p>
+      <p style="font-size:13px;margin:6px 0 12px">${etiquetaModo}. Promedios por día sobre ${n} día(s). Libres = días de descanso (DL).
+      ${manual ? `Costo con el valor ingresado de S/ ${f2(manual)} por HH.` : 'Costo por HH automático: remuneración × 1,5 (beneficios sociales +50 %) repartido entre las HH pagadas del mes de cada persona.'}
+      ${sinRemu.size && !manual ? `<br><b>Sin remuneración registrada:</b> ${sinRemu.size} persona(s) con días trabajados no entran al costo automático.` : ''}</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         ${kpi('Personal con registro', personas.size)}
+        ${kpi('Jornales acumulados', tot.jornales.toFixed(1))}
         ${kpi('Presentes prom./día', ((tot.dia + tot.noc) / n).toFixed(1))}
         ${kpi('Libres prom./día', (tot.libres / n).toFixed(1))}
         ${kpi('HH trabajadas', tot.hh.toFixed(0))}
@@ -2198,18 +2208,20 @@ async function vResumen(t) {
         ${kpi('Costo por HH prom. (S/)', f2(costoHHTot))}
         ${kpi('Costo estimado (S/)', f2(tot.costo))}
       </div>
-      ${filas.length ? `
+      ${filas.length ? `${cajaCargos}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin-bottom:14px">
         <div class="panel"><h3>Presentes promedio por día, por cargo</h3>${chartOk ? `<canvas id="cPres" height="${Math.max(220, filas.length * 30)}"></canvas>` : ''}</div>
         <div class="panel"><h3>Costo estimado por cargo (S/)</h3>${chartOk ? '<canvas id="cDon" height="260"></canvas>' : ''}</div>
-        <div class="panel" style="grid-column:1/-1"><h3>Presentes y libres por día</h3>${chartOk ? '<canvas id="cLin" height="110"></canvas>' : ''}</div>
+        <div class="panel"><h3>Presentes y libres por día</h3>${chartOk ? '<canvas id="cLin" height="150"></canvas>' : ''}</div>
+        <div class="panel"><h3>Jornales acumulados por día</h3>${chartOk ? '<canvas id="cAcu" height="150"></canvas>' : ''}</div>
         <div class="panel" style="grid-column:1/-1"><h3>HH trabajadas y horas de libres ganados, por cargo</h3>${chartOk ? '<canvas id="cHH" height="120"></canvas>' : ''}</div>
       </div>
       ${chartOk ? '' : '<div class="aviso">No se pudo cargar el módulo de gráficos. Revisa la conexión y recarga la página; las tablas sí están disponibles.</div>'}
       <div class="tabla-wrap"><table class="grilla"><thead><tr>
         <th class="nom">Cargo</th><th class="acum">Personal</th><th class="acum">Presentes día</th><th class="acum">Presentes noche</th>
         <th class="acum">Total presentes</th><th class="acum">Libres prom./día</th><th class="acum">Libres en periodo</th>
-        <th class="acum">HH trabajadas</th><th class="acum">HH libres ganados</th><th class="acum">Costo por HH (S/)</th><th class="acum">Costo estimado (S/)</th></tr></thead>
+        <th class="acum">Jornales</th><th class="acum">HH trabajadas</th><th class="acum">HH libres ganados</th>
+        <th class="acum">Costo por HH (S/)</th><th class="acum">Costo estimado (S/)</th></tr></thead>
         <tbody>${filas.map(g => fila(g)).join('')}${fila(totFila, true)}</tbody></table></div>`
       : '<div class="carga">Sin personal con registro en este periodo.</div>'}`;
 
@@ -2217,16 +2229,21 @@ async function vResumen(t) {
     if (!chartOk || !filas.length) return;
     const labels = filas.map(g => g.cargo), col = labels.map((_, i) => RES_COL[i % RES_COL.length]);
     const ops = extra => ({ responsive: true, plugins: { legend: { position: 'bottom' } }, ...extra });
+    const etq = dias.map(d => d.slice(8) + '/' + d.slice(5, 7));
+    let acu = 0; const jorAcu = dias.map(d => { acu += (diario[d]?.dia || 0) + (diario[d]?.noc || 0); return +acu.toFixed(1); });
     S._resCharts.push(new Chart($('#cPres'), { type: 'bar', data: { labels, datasets: [
       { label: 'Día', data: filas.map(g => +(g.dia / n).toFixed(2)), backgroundColor: '#018e64' },
       { label: 'Noche', data: filas.map(g => +(g.noc / n).toFixed(2)), backgroundColor: '#1a237e' }] },
       options: ops({ indexAxis: 'y', scales: { x: { stacked: true, title: { display: true, text: 'personas por día' } }, y: { stacked: true } } }) }));
-    S._resCharts.push(new Chart($('#cDon'), { type: 'doughnut', data: { labels, datasets: [{ data: filas.map(g => +g.costo.toFixed(2)), backgroundColor: col }] },
+    S._resCharts.push(new Chart($('#cDon'), { type: 'doughnut', data: { labels, datasets: [{ data: filas.map(g => +costoG(g).toFixed(2)), backgroundColor: col }] },
       options: ops({ plugins: { legend: { position: 'right' } } }) }));
-    S._resCharts.push(new Chart($('#cLin'), { type: 'line', data: { labels: dias.map(d => d.slice(8) + '/' + d.slice(5, 7)), datasets: [
+    S._resCharts.push(new Chart($('#cLin'), { type: 'line', data: { labels: etq, datasets: [
       { label: 'Presentes día', data: dias.map(d => +(diario[d]?.dia || 0).toFixed(1)), borderColor: '#018e64', backgroundColor: '#018e64', tension: 0.3, pointRadius: 2 },
       { label: 'Presentes noche', data: dias.map(d => +(diario[d]?.noc || 0).toFixed(1)), borderColor: '#1a237e', backgroundColor: '#1a237e', tension: 0.3, pointRadius: 2 },
       { label: 'Libres (DL)', data: dias.map(d => diario[d]?.lib || 0), borderColor: '#ef6c00', backgroundColor: '#ef6c00', borderDash: [6, 4], tension: 0.3, pointRadius: 2 }] },
+      options: ops({ scales: { y: { beginAtZero: true } } }) }));
+    S._resCharts.push(new Chart($('#cAcu'), { type: 'line', data: { labels: etq, datasets: [
+      { label: 'Jornales acumulados', data: jorAcu, borderColor: '#018e64', backgroundColor: 'rgba(1,142,100,.15)', fill: true, tension: 0.25, pointRadius: 2 }] },
       options: ops({ scales: { y: { beginAtZero: true } } }) }));
     S._resCharts.push(new Chart($('#cHH'), { type: 'bar', data: { labels, datasets: [
       { label: 'HH trabajadas', data: filas.map(g => +g.hh.toFixed(0)), backgroundColor: '#018e64' },
@@ -2234,6 +2251,7 @@ async function vResumen(t) {
       options: ops({ scales: { y: { beginAtZero: true } } }) }));
   }
   pintarRes();
+  $('#rCosto').onchange = e => { S.resCosto = Number(e.target.value) || 0; pintarRes(); };
 }
 
 async function vExportar(t) {
