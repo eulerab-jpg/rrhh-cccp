@@ -518,7 +518,7 @@ const fmtF = iso => iso ? iso.split('-').reverse().join('/') : '';
 const DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const dsem = iso => DSEM[new Date(iso + 'T12:00:00Z').getUTCDay()];
 const esRes = () => S.rol === 'RESIDENTE';
-const puedeTarear = () => S.rol === 'RESIDENTE' || S.rol === 'ADMIN';
+const puedeTarear = () => S.rol === 'RESIDENTE' || S.rol === 'TAREO';
 let toastT;
 // Pone el botón en "Cargando…" (deshabilitado) y muestra un aviso hasta que la acción termina.
 async function conCarga(btn, fn, aviso = 'Cargando…') {
@@ -746,13 +746,13 @@ async function iniciar() {
   S.user = session.user;
   const { data: u } = await sb.from('usuarios').select('*').eq('id', S.user.id).maybeSingle();
   S.rol = u?.activo ? u.rol : 'PENDIENTE'; S.nombre = u?.nombre || S.user.email;
-  if (!['RESIDENTE', 'ADMIN', 'CONSULTA'].includes(S.rol)) {
+  if (!['RESIDENTE', 'TAREO', 'CONSULTA'].includes(S.rol)) {
     $('#lMsg').innerHTML = `Tu usuario <b>${esc(S.user.email)}</b> todavía no tiene rol asignado. Pide al residente que lo active.`;
     await sb.auth.signOut(); return;
   }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   document.querySelector('nav').style.top = document.querySelector('header').offsetHeight + 'px';
-  $('#uNom').textContent = S.nombre; $('#uRol').textContent = { RESIDENTE: 'Residente', ADMIN: 'Administración', CONSULTA: 'Consulta' }[S.rol] + ' · ' + VERSION;
+  $('#uNom').textContent = S.nombre; $('#uRol').textContent = { RESIDENTE: 'Residente', TAREO: 'Administración', CONSULTA: 'Consulta' }[S.rol] + ' · ' + VERSION;
   $('#view').innerHTML = '<div class="carga">Cargando datos…</div>';
   await cargarBase();
   armarNav();
@@ -1295,7 +1295,7 @@ async function vRoster(t) {
       const celdas = dias.map(d => {
         const r = ros[p.id + '|' + d]; const c = r?.codigo || ''; const k = S.codMap[c];
         if (k && !(fp && proyCelda(p.id, d) !== fp)) { if (Number(k.dia_trabajado) > 0) { trab += Number(k.dia_trabajado); if (k.es_noche) { noc++; tot[d].noche++; } else tot[d].dia++; } if (k.es_libre) dl++; }
-        const editable = esRes() || (S.rol === 'ADMIN' && d <= h);
+        const editable = esRes() || (S.rol === 'TAREO' && d <= h);
         const pc = proyCelda(p.id, d), otro = fp && c && pc !== fp;
         const cls = ['d', r?.fuente === 'PROGRAMADO' ? 'prog' : '', otro ? 'otro' : '', d === h ? 'hoy' : '', dsem(d) === 'mié' ? 'cambio' : '', editable ? 'edit' : '', editable && modoSel ? 'selmodo' : '', sel.has(key(p.id, d)) ? 'sel' : ''].filter(Boolean).join(' ');
         const tip = c === 'LQ' ? ` title="${esc('Liquidado de ' + (S.prMap[pc]?.codigo || 'proyecto principal') + ' · ' + fmtF(d))}"` : variosProyectos() && c ? ` title="${esc(S.prMap[pc]?.nombre || '')}"` : '';
@@ -1738,7 +1738,7 @@ async function vPersonal(t) {
   $('#view').innerHTML = `<div class="barra">${htmlFiltros()}<div class="sep"></div>
     <button id="pFotos">Imprimir fotochecks (lista filtrada)</button>
     ${puedeTarear() && variosProyectos() ? '<button id="pAsig">Asignar a proyecto</button>' : ''}
-    ${esRes() ? '<button class="pri" id="pNuevo">Nuevo trabajador</button>' : S.rol === 'ADMIN' ? '<button class="pri" id="pNuevo">Solicitar alta</button>' : ''}</div><div id="peCont"></div>`;
+    ${esRes() ? '<button class="pri" id="pNuevo">Nuevo trabajador</button>' : S.rol === 'TAREO' ? '<button class="pri" id="pNuevo">Solicitar alta</button>' : ''}</div><div id="peCont"></div>`;
   enlazarFiltros($('#view'), () => pintar());
   if ($('#pNuevo')) $('#pNuevo').onclick = () => editarPersonal(null);
   $('#pFotos').onclick = () => imprimirFotochecks(filtrar(S.personal).filter(p => p.estado !== 'BAJA'));
@@ -1776,7 +1776,7 @@ async function editarPersonal(id) {
   let priv = {};
   if (id && puedeTarear()) { const { data } = await sb.from('personal_privado').select('*').eq('personal_id', id).maybeSingle(); priv = data || {}; }
   const foto = id ? await urlFoto(p) : null;
-  const admin = S.rol === 'ADMIN';
+  const admin = S.rol === 'TAREO';
   const ctrl = ([k, t, tipo, prot]) => {
     const dis = admin && prot && id ? 'data-prot="1"' : '';
     const v = p[k] ?? '';

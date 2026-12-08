@@ -488,6 +488,9 @@ function modulosDe(rol, proveedor) {
       { id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, viajes y maestro de equipos.' }
     ];
   }
+  if (rol === 'TAREO') {
+    return [{ id: 'admin', nombre: 'Administración', icono: ICONOS.personas, desc: 'Personal y tareo de la unidad.' }];
+  }
   if (rol === 'ADMIN') {
     return [{ id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, viajes y maestro de equipos.' }];
   }
@@ -523,7 +526,7 @@ async function entrar() {
   usuario = data;
   const nombre = data.nombre || data.email;
   document.getElementById('nombreUsuario').textContent = nombre;
-  document.getElementById('rolUsuario').textContent = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
+  document.getElementById('rolUsuario').textContent = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Operaciones' : data.rol === 'TAREO' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
   document.getElementById('avatar').textContent = nombre.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
   const mods = modulosDe(data.rol, data.proveedor);
   if (mods.length === 0) { mostrar('pantallaSinAcceso'); return; }
