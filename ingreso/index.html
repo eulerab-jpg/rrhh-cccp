@@ -270,6 +270,7 @@
                 <option value="APROBADO">Aprobado</option>
                 <option value="ANULADO">Anulado</option>
               </select></div>
+            <div style="min-width:180px;"><label>Tipo de equipo</label><select id="fTipo" onchange="cambiarTipo()"><option value="">Todos los tipos</option></select></div>
             <div style="min-width:280px;"><label>Equipo</label><select id="fEquipo" onchange="filtrarPartes()"><option value="">Todos los equipos</option></select></div>
             <div style="margin-left:auto;"><button class="btn" onclick="nuevoParte()">+ Nuevo parte</button></div>
           </div>
@@ -649,15 +650,32 @@ async function cargarPartes() {
         if (est) q = q.eq('estado', est);
         return q; });
     mensaje('msgPartes', '');
-    // Lista de equipos del periodo para el filtro (conserva la selección si sigue existiendo)
-    const eqSel = document.getElementById('fEquipo'), eqPrevio = eqSel.value;
-    const codigos = [...new Set(partesCache.map(p => p.equipo_codigo))].sort();
-    eqSel.innerHTML = '<option value="">Todos los equipos (' + codigos.length + ')</option>' + codigos.map(c =>
-      `<option value="${escapar(c)}">${escapar(c)} - ${escapar((catalogos.equipoMap[c] || {}).nombre || '')}</option>`).join('');
-    eqSel.value = codigos.includes(eqPrevio) ? eqPrevio : '';
+    llenarFiltrosEquipo();
     renderKpisPartes();
     filtrarPartes();
   } catch (e) { mensaje('msgPartes', 'Error: ' + e.message, 'error'); }
+}
+
+// Llena los filtros de tipo y de equipo según los partes del periodo (conserva la selección si sigue existiendo)
+function llenarFiltrosEquipo() {
+  const tipoSel = document.getElementById('fTipo'), tipoPrevio = tipoSel.value;
+  const tipos = [...new Set(partesCache.map(p => grupoDe(p.equipo_codigo)).filter(Boolean))].sort();
+  tipoSel.innerHTML = '<option value="">Todos los tipos (' + tipos.length + ')</option>' +
+    tipos.map(t => `<option value="${escapar(t)}">${escapar(t)}</option>`).join('');
+  tipoSel.value = tipos.includes(tipoPrevio) ? tipoPrevio : '';
+
+  const tipo = tipoSel.value;
+  const eqSel = document.getElementById('fEquipo'), eqPrevio = eqSel.value;
+  const codigos = [...new Set(partesCache.filter(p => !tipo || grupoDe(p.equipo_codigo) === tipo).map(p => p.equipo_codigo))].sort();
+  eqSel.innerHTML = '<option value="">Todos los equipos (' + codigos.length + ')</option>' + codigos.map(c =>
+    `<option value="${escapar(c)}">${escapar(c)} - ${escapar((catalogos.equipoMap[c] || {}).nombre || '')}</option>`).join('');
+  eqSel.value = codigos.includes(eqPrevio) ? eqPrevio : '';
+}
+
+function cambiarTipo() {
+  document.getElementById('fEquipo').value = '';
+  llenarFiltrosEquipo();
+  filtrarPartes();
 }
 
 function renderKpisPartes() {
@@ -674,7 +692,8 @@ function renderKpisPartes() {
 
 function filtrarPartes() {
   const eq = document.getElementById('fEquipo').value;
-  const lista = partesCache.filter(p => !eq || p.equipo_codigo === eq);
+  const tipo = document.getElementById('fTipo').value;
+  const lista = partesCache.filter(p => (!eq || p.equipo_codigo === eq) && (!tipo || grupoDe(p.equipo_codigo) === tipo));
   document.getElementById('conteoPartes').textContent = lista.length;
   document.getElementById('cuerpoPartes').innerHTML = lista.map(p => `
     <tr>
