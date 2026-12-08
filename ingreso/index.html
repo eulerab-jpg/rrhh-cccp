@@ -124,7 +124,7 @@
   #secPartes .tabla-wrap { overflow-x:hidden; }
   #secPartes .acciones { flex-wrap:nowrap; }
   #secPartes .acciones button { padding:4px 7px; font-size:12px; }
-  #mfaQr svg { width:180px; height:180px; display:block; }
+  #mfaQr img { width:180px; height:180px; display:block; }
   .iframe-tareo { width:100%; height:calc(100vh - 64px); border:0; display:block; background:#fff; }
 
   /* ---------- Modal ---------- */
@@ -548,7 +548,10 @@ async function mfaListo() {
   const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'CCCP ' + aTexto(new Date()) });
   if (error) { mostrarMfa('error', 'No se pudo iniciar la verificación: ' + error.message); return false; }
   mfaFactorId = data.id;
-  document.getElementById('mfaQr').innerHTML = data.totp.qr_code;
+  const imgQr = document.createElement('img');
+  imgQr.alt = 'Código QR para tu app autenticadora';
+  imgQr.src = data.totp.qr_code;
+  document.getElementById('mfaQr').replaceChildren(imgQr);
   document.getElementById('mfaSecreto').textContent = data.totp.secret;
   mostrarMfa('inscribir');
   return false;
