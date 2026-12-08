@@ -2368,7 +2368,7 @@ async function vAjustes(t) {
   const tk = t ?? ++NAV;
   const { data: us } = await sb.from('usuarios').select('*').order('creado_en');
   if (!vigente(tk)) return;
-  const roles = ['RESIDENTE', 'ADMIN', 'CONSULTA', 'PENDIENTE'];
+  const roles = ['RESIDENTE', 'TAREO', 'ADMIN', 'CONSULTA', 'PENDIENTE'];
   const tipoL = S.tipoLista || 'APORTADO_POR';
   const usoLista = v => S.personal.filter(p => LISTAS_CAMPOS[tipoL].some(c => p[c] === v)).length;
   const extra = `
