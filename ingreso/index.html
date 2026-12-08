@@ -481,11 +481,15 @@ function aTexto(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).pad
 function fechaCorta(s) { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
 
 function modulosDe(rol, proveedor) {
-  if (rol === 'RESIDENTE' || rol === 'ADMIN') {
+  // RESIDENTE: Administración y Operaciones. ADMIN: solo Operaciones.
+  if (rol === 'RESIDENTE') {
     return [
       { id: 'admin', nombre: 'Administración', icono: ICONOS.personas, desc: 'Personal y tareo de la unidad.' },
       { id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, viajes y maestro de equipos.' }
     ];
+  }
+  if (rol === 'ADMIN') {
+    return [{ id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, viajes y maestro de equipos.' }];
   }
   if (rol === 'CONSULTA') return [{ id: 'proveedor', nombre: 'Partes de ' + proveedor, icono: ICONOS.documento, desc: 'Consulta de los partes diarios de tus equipos.' }];
   return [];
