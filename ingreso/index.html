@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCCP - Ingreso al sistema</title>
+<style>
+  :root { --verde:#1e6b3a; --gris:#f3f4f6; --borde:#d1d5db; --texto:#111827; --rojo:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--texto); background:var(--gris); }
+  header { background:var(--verde); color:#fff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  header .usuario { font-size:13px; opacity:.9; }
+  header button { margin-left:12px; }
+  main { padding:24px; max-width:1200px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:20px; margin-bottom:16px; }
+  .login { max-width:360px; margin:60px auto; }
+  label { display:block; font-size:13px; margin:10px 0 4px; }
+  input, select { width:100%; padding:9px; border:1px solid var(--borde); border-radius:6px; font-size:14px; }
+  button { background:var(--verde); color:#fff; border:0; border-radius:6px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.sec { background:#fff; color:var(--verde); border:1px solid var(--verde); }
+  button.peligro { background:var(--rojo); }
+  .modulos { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:14px; }
+  .modulo { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:18px; cursor:pointer; }
+  .modulo:hover { border-color:var(--verde); }
+  .modulo h3 { margin:0 0 6px; font-size:16px; color:var(--verde); }
+  .modulo p { margin:0; font-size:13px; color:#4b5563; }
+  .pendiente { opacity:.55; cursor:not-allowed; }
+  .msg { font-size:13px; margin-top:10px; }
+  .error { color:var(--rojo); }
+  .ok { color:var(--verde); }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
+  th, td { border-bottom:1px solid #e5e7eb; padding:7px 8px; text-align:left; }
+  th { background:#f9fafb; position:sticky; top:0; }
+  .filtros { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-bottom:12px; }
+  .filtros > div { min-width:160px; }
+  .tabla-wrap { max-height:65vh; overflow:auto; border:1px solid var(--borde); border-radius:6px; }
+  .etiqueta { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; background:#e5e7eb; }
+  .etiqueta.APROBADO { background:#d1fae5; }
+  .etiqueta.PENDIENTE { background:#fef3c7; }
+  .etiqueta.VIGENTE { background:#e0e7ff; }
+  .oculto { display:none !important; }
+  .tabOper.activa, .tabAdmin.activa { background:#1e6b3a; color:#fff; }
+</style>
+</head>
+<body>
+
+<header id="barra" class="oculto">
+  <h1 id="titulo">CCCP - Sistema</h1>
+  <div>
+    <span class="usuario" id="usuario"></span>
+    <button class="sec" id="btnVolver" onclick="volverMenu()">Módulos</button>
+    <button class="sec" onclick="salir()">Salir</button>
+  </div>
+</header>
+
+<!-- ============ INGRESO ============ -->
+<section id="pantallaLogin" class="login">
+  <div class="card">
+    <h2 style="margin-top:0;color:#1e6b3a;">Ingreso al sistema</h2>
+    <p style="font-size:13px;color:#4b5563;margin-top:0;">Consorcio Cobriza Coris - Pampalca</p>
+    <label for="correo">Correo</label>
+    <input id="correo" type="email" autocomplete="username">
+    <label for="clave">Contraseña</label>
+    <input id="clave" type="password" autocomplete="current-password">
+    <div style="margin-top:14px;"><button id="btnIngresar" onclick="ingresar()" style="width:100%;">Ingresar</button></div>
+    <div id="msgLogin" class="msg"></div>
+  </div>
+</section>
+
+<!-- ============ MENÚ DE MÓDULOS ============ -->
+<section id="pantallaMenu" class="oculto">
+  <main>
+    <h2 id="bienvenida"></h2>
+    <p style="font-size:13px;color:#4b5563;">Elige el módulo al que quieres entrar. Solo aparecen los módulos que tu cuenta puede usar.</p>
+    <div class="modulos" id="listaModulos"></div>
+  </main>
+</section>
+
+<!-- ============ SIN ACCESO ============ -->
+<section id="pantallaSinAcceso" class="oculto">
+  <main>
+    <div class="card">
+      <h3 style="margin-top:0;">Tu cuenta aún no tiene acceso</h3>
+      <p>Pide a la residencia que active tu cuenta.</p>
+    </div>
+  </main>
+</section>
+
+<!-- ============ ADMINISTRACIÓN (revisión de partes) ============ -->
+<section id="pantallaAdmin" class="oculto">
+  <main>
+    <div style="margin-bottom:12px;display:flex;gap:8px;">
+      <button class="sec tabAdmin activa" data-v="partes" onclick="setVistaAdmin('partes')">Partes diarios</button>
+      <button class="sec tabAdmin" data-v="tareo" onclick="setVistaAdmin('tareo')">Tareo de personal</button>
+    </div>
+    <div class="card" id="cardPartes">
+      <div class="filtros">
+        <div><label>Estado</label>
+          <select id="fEstado" onchange="cargarPartes()">
+            <option value="">Todos</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="VIGENTE">Vigente (sin revisar)</option>
+            <option value="APROBADO">Aprobado</option>
+            <option value="ANULADO">Anulado</option>
+          </select></div>
+        <div><label>Equipo</label><input id="fEquipo" placeholder="ej. CV-001" oninput="filtrarLocal()"></div>
+        <div><label>Desde</label><input id="fDesde" type="date" onchange="cargarPartes()"></div>
+        <div><label>Hasta</label><input id="fHasta" type="date" onchange="cargarPartes()"></div>
+        <div><button class="sec" onclick="cargarPartes()">Actualizar</button></div>
+      </div>
+      <div id="msgAdmin" class="msg"></div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr>
+            <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
+            <th>Disponibilidad</th><th>Estado</th><th>Aprobado por</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="cuerpoAdmin"></tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:#6b7280;">Mostrando <span id="conteoAdmin">0</span> partes.</p>
+    </div>
+    <div class="card oculto" id="cardTareo" style="padding:0;overflow:hidden;">
+      <iframe id="iframeTareo" title="Tareo de personal" style="width:100%;height:80vh;border:0;"></iframe>
+    </div>
+  </main>
+</section>
+
+<!-- ============ PROVEEDOR (solo lectura) ============ -->
+<section id="pantallaProveedor" class="oculto">
+  <main>
+    <div class="card">
+      <p style="margin-top:0;font-size:13px;">Partes diarios de los equipos de tu empresa. Solo lectura.</p>
+      <div class="filtros">
+        <div><label>Desde</label><input id="pDesde" type="date" onchange="cargarPartesProveedor()"></div>
+        <div><label>Hasta</label><input id="pHasta" type="date" onchange="cargarPartesProveedor()"></div>
+        <div><button class="sec" onclick="cargarPartesProveedor()">Actualizar</button></div>
+      </div>
+      <div id="msgProv" class="msg"></div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr>
+            <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
+            <th>HM</th><th>Disponibilidad</th><th>Estado</th>
+          </tr></thead>
+          <tbody id="cuerpoProv"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ OPERACIONES (reportes) ============ -->
+<section id="pantallaOperaciones" class="oculto">
+  <main>
+    <div class="card" id="cardReportes">
+      <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="sec tabOper activa" data-v="equipos" onclick="setVista('equipos')">Reporte de equipos</button>
+        <button class="sec tabOper" data-v="combustible" onclick="setVista('combustible')">Combustible</button>
+        <button class="sec tabOper" data-v="horas" onclick="setVista('horas')">Horas máquina</button>
+        <button class="sec tabOper" data-v="viajes" onclick="setVista('viajes')">Viajes</button>
+        <button class="sec tabOper" data-v="maestro" onclick="setVista('maestro')">Maestro de equipos</button>
+      </div>
+      <div class="filtros">
+        <div><label>Desde</label><input id="oDesde" type="date"></div>
+        <div><label>Hasta</label><input id="oHasta" type="date"></div>
+        <div><label>Grupo de equipo</label><select id="oGrupo" onchange="renderOper()"><option value="">Todos</option></select></div>
+        <div><button onclick="cargarOperaciones()">Generar</button></div>
+        <div><button class="sec" onclick="exportarCSV()">Exportar CSV</button></div>
+      </div>
+      <div id="msgOper" class="msg"></div>
+      <div class="tabla-wrap">
+        <table><thead id="cabOper"></thead><tbody id="cuerpoOper"></tbody></table>
+      </div>
+      <p style="font-size:12px;color:#6b7280;">No incluye partes anulados. Las horas máquina usan el campo HM de cada parte; camionetas, minibuses y cisternas no suman HM.</p>
+    </div>
+    <div class="card oculto" id="cardMaestro">
+      <div class="filtros">
+        <div><label>Buscar</label><input id="mBuscar" placeholder="código o nombre" oninput="renderMaestro()"></div>
+        <div><button onclick="nuevoEquipo()">Nuevo equipo</button></div>
+      </div>
+      <div id="msgMaestro" class="msg"></div>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>Código</th><th>Nombre</th><th>Grupo</th><th>Marca / modelo</th><th>Proveedor</th><th>En operación</th><th>Activo</th><th></th></tr></thead>
+          <tbody id="cuerpoMaestro"></tbody>
+        </table>
+      </div>
+      <div id="formEquipo" class="oculto" style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:12px;">
+        <h3 id="tituloForm" style="margin:0 0 8px;"></h3>
+        <div class="filtros">
+          <div><label>Código</label><input id="fCodigo"></div>
+          <div><label>Nombre</label><input id="fNombre"></div>
+          <div><label>Grupo</label><select id="fGrupo"></select></div>
+          <div><label>Marca</label><input id="fMarca"></div>
+          <div><label>Modelo</label><input id="fModelo"></div>
+          <div><label>Serie</label><input id="fSerie"></div>
+          <div><label>Año</label><input id="fAnio" type="number"></div>
+          <div><label>Proveedor</label><select id="fProveedor"><option value="">(ninguno / propio)</option><option>ECOSE</option><option>ECOPASEM</option><option>TERCEROS</option></select></div>
+          <div><label>Razón social</label><input id="fRazon"></div>
+          <div><label><input type="checkbox" id="fEnOper" style="width:auto;"> En operación</label></div>
+          <div><label><input type="checkbox" id="fActivo" style="width:auto;"> Activo</label></div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;"><button onclick="guardarEquipo()">Guardar</button><button class="sec" onclick="cerrarForm()">Cancelar</button></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ MÓDULOS EN ESPERA ============ -->
+<section id="pantallaEspera" class="oculto">
+  <main>
+    <div class="card">
+      <h3 id="tituloEspera" style="margin-top:0;"></h3>
+      <p>Este módulo todavía no está construido.</p>
+    </div>
+  </main>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://ajiefxzravruwmqxdklk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_0g1SXMWbT8FfpB8WTps3Cg_yFk2TmLe';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let usuario = null;   // fila de la tabla usuarios
+let partesCache = [];
+
+// Módulos según el rol. TAREO: solo ADMIN/RESIDENTE. OPERACIONES: en espera.
+function modulosDe(rol, proveedor) {
+  if (rol === 'RESIDENTE' || rol === 'ADMIN') {
+    return [
+      { id:'admin', nombre:'Administración', desc:'Partes diarios y tareo de personal.' },
+      { id:'operaciones', nombre:'Operaciones', desc:'Reportes de equipos, combustible, horas máquina y viajes.' },
+    ];
+  }
+  if (rol === 'CONSULTA') {
+    return [{ id:'proveedor', nombre:'Partes de ' + proveedor, desc:'Consulta de partes diarios de tus equipos.' }];
+  }
+  return [];
+}
+
+function mostrar(id) {
+  ['pantallaLogin','pantallaMenu','pantallaSinAcceso','pantallaAdmin','pantallaProveedor','pantallaOperaciones','pantallaEspera']
+    .forEach(s => document.getElementById(s).classList.toggle('oculto', s !== id));
+}
+
+function mensaje(id, texto, tipo) {
+  const el = document.getElementById(id);
+  el.textContent = texto;
+  el.className = 'msg ' + (tipo || '');
+}
+
+async function ingresar() {
+  const correo = document.getElementById('correo').value.trim();
+  const clave = document.getElementById('clave').value;
+  if (!correo || !clave) { mensaje('msgLogin', 'Escribe correo y contraseña.', 'error'); return; }
+  const btn = document.getElementById('btnIngresar');
+  btn.disabled = true; mensaje('msgLogin', 'Verificando...');
+  const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
+  btn.disabled = false;
+  if (error) { mensaje('msgLogin', 'Correo o contraseña incorrectos.', 'error'); return; }
+  document.getElementById('clave').value = '';
+  await entrar();
+}
+
+async function entrar() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) { mostrar('pantallaLogin'); return; }
+  const { data, error } = await sb.from('usuarios').select('*').eq('id', user.id).maybeSingle();
+  if (error || !data) { mostrar('pantallaSinAcceso'); document.getElementById('barra').classList.remove('oculto'); return; }
+  usuario = data;
+  document.getElementById('barra').classList.remove('oculto');
+  document.getElementById('usuario').textContent = (data.nombre || data.email) + ' - ' + data.rol;
+  const mods = modulosDe(data.rol, data.proveedor);
+  if (mods.length === 0) { mostrar('pantallaSinAcceso'); return; }
+  if (mods.length === 1) { abrirModulo(mods[0].id); return; }
+  mostrarMenu(mods);
+}
+
+function mostrarMenu(mods) {
+  document.getElementById('titulo').textContent = 'CCCP - Sistema';
+  document.getElementById('bienvenida').textContent = 'Bienvenido' + (usuario.nombre ? ', ' + usuario.nombre : '');
+  const cont = document.getElementById('listaModulos');
+  cont.innerHTML = '';
+  mods.forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'modulo' + (m.espera ? ' pendiente' : '');
+    d.innerHTML = '<h3></h3><p></p>';
+    d.querySelector('h3').textContent = m.nombre;
+    d.querySelector('p').textContent = m.desc;
+    d.onclick = () => abrirModulo(m.id);
+    cont.appendChild(d);
+  });
+  mostrar('pantallaMenu');
+}
+
+function abrirModulo(id) {
+  const mods = modulosDe(usuario.rol, usuario.proveedor);
+  const m = mods.find(x => x.id === id);
+  document.getElementById('titulo').textContent = m ? m.nombre : 'CCCP - Sistema';
+  if (id === 'admin') { mostrar('pantallaAdmin'); setVistaAdmin('partes'); cargarPartes(); }
+  else if (id === 'operaciones') { mostrar('pantallaOperaciones'); cargarOperaciones(); }
+  else if (id === 'proveedor') { mostrar('pantallaProveedor'); cargarPartesProveedor(); }
+  else { document.getElementById('tituloEspera').textContent = m ? m.nombre : id; mostrar('pantallaEspera'); }
+}
+
+function volverMenu() {
+  const mods = modulosDe(usuario.rol, usuario.proveedor);
+  if (mods.length > 1) mostrarMenu(mods); else abrirModulo(mods[0].id);
+}
+
+function etiqueta(estado) { return '<span class="etiqueta ' + estado + '">' + estado + '</span>'; }
+function fmtHora(h) { return h == null ? '' : Number(h).toFixed(1); }
+function escapar(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- Administración ----------
+// Tareo: la página existente se muestra dentro de este módulo (mismo sitio y mismo proyecto de Supabase, así la sesión se comparte)
+const URL_TAREO = 'https://eulerab-jpg.github.io/rrhh-cccp/';
+
+function setVistaAdmin(v) {
+  document.querySelectorAll('.tabAdmin').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
+  document.getElementById('cardPartes').classList.toggle('oculto', v !== 'partes');
+  document.getElementById('cardTareo').classList.toggle('oculto', v !== 'tareo');
+  if (v === 'tareo') {
+    const fr = document.getElementById('iframeTareo');
+    if (!fr.src) fr.src = URL_TAREO;
+  }
+}
+
+async function cargarPartes() {
+  mensaje('msgAdmin', 'Cargando...');
+  let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).order('n_reporte', { ascending: false }).limit(1000);
+  const est = document.getElementById('fEstado').value;
+  const d = document.getElementById('fDesde').value, h = document.getElementById('fHasta').value;
+  if (est) q = q.eq('estado', est);
+  if (d) q = q.gte('fecha', d);
+  if (h) q = q.lte('fecha', h);
+  const { data, error } = await q;
+  if (error) { mensaje('msgAdmin', 'Error: ' + error.message, 'error'); return; }
+  partesCache = data || [];
+  mensaje('msgAdmin', '');
+  filtrarLocal();
+}
+
+function filtrarLocal() {
+  const eq = document.getElementById('fEquipo').value.trim().toUpperCase();
+  const lista = partesCache.filter(p => !eq || (p.equipo_codigo || '').toUpperCase().includes(eq));
+  document.getElementById('conteoAdmin').textContent = lista.length;
+  const cuerpo = document.getElementById('cuerpoAdmin');
+  cuerpo.innerHTML = lista.map(p => `
+    <tr>
+      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+      <td>${escapar(p.equipo_codigo)}</td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
+      <td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td><td>${escapar(p.aprobado_por || '')}</td>
+      <td>
+        ${p.estado !== 'APROBADO' ? `<button class="sec" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
+        <button class="sec peligro" style="color:#b91c1c;border-color:#b91c1c;" onclick="eliminar(${p.id})">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function aprobar(id) {
+  const { error } = await sb.from('partes_diarios')
+    .update({ estado: 'APROBADO', aprobado_por: usuario.email, aprobado_en: new Date().toISOString() })
+    .eq('id', id);
+  if (error) { mensaje('msgAdmin', 'No se pudo aprobar: ' + error.message, 'error'); return; }
+  mensaje('msgAdmin', 'Parte aprobado.', 'ok');
+  cargarPartes();
+}
+
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este parte? No se puede deshacer.')) return;
+  const { error } = await sb.from('partes_diarios').delete().eq('id', id);
+  if (error) { mensaje('msgAdmin', 'No se pudo eliminar: ' + error.message, 'error'); return; }
+  mensaje('msgAdmin', 'Parte eliminado.', 'ok');
+  cargarPartes();
+}
+
+// ---------- Proveedor (solo lectura) ----------
+async function cargarPartesProveedor() {
+  mensaje('msgProv', 'Cargando...');
+  let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).limit(1000);
+  const d = document.getElementById('pDesde').value, h = document.getElementById('pHasta').value;
+  if (d) q = q.gte('fecha', d);
+  if (h) q = q.lte('fecha', h);
+  const { data, error } = await q;
+  if (error) { mensaje('msgProv', 'Error: ' + error.message, 'error'); return; }
+  mensaje('msgProv', (data || []).length ? '' : 'No hay partes para este periodo.');
+  document.getElementById('cuerpoProv').innerHTML = (data || []).map(p => `
+    <tr>
+      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+      <td>${escapar(p.equipo_codigo)}</td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
+      <td>${fmtHora(p.hm)}</td><td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td>
+    </tr>`).join('');
+}
+
+// ---------- Operaciones (reportes) ----------
+// Estos grupos no suman en horas máquina (igual que el reporte de WhatsApp)
+const GRUPOS_SIN_HM = ['CAMIONETA', 'MINIBUS', 'CISTERNA DE AGUA', 'CISTERNA DE COMBUSTIBLE'];
+let operDatos = { partes: [], equipos: [] };
+let vistaOper = 'equipos';
+let filasExport = [];
+const grupoPorEquipo = {};
+
+// Lee todas las filas en bloques de 1000 (Supabase limita cada consulta)
+async function fetchTodo(tabla, columnas, aplicar) {
+  let out = [], desde = 0; const paso = 1000;
+  while (true) {
+    const { data, error } = await aplicar(sb.from(tabla).select(columnas)).range(desde, desde + paso - 1);
+    if (error) throw error;
+    out = out.concat(data);
+    if (data.length < paso) break;
+    desde += paso;
+  }
+  return out;
+}
+
+async function cargarOperaciones() {
+  mensaje('msgOper', 'Cargando...');
+  try {
+    const d = document.getElementById('oDesde').value, h = document.getElementById('oHasta').value;
+    const partes = await fetchTodo('partes_diarios',
+      'id,fecha,turno,equipo_codigo,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km,viajes_menor_05km,estado',
+      q => { q = q.neq('estado', 'ANULADO').order('id'); if (d) q = q.gte('fecha', d); if (h) q = q.lte('fecha', h); return q; });
+    const equipos = await fetchTodo('equipos', 'codigo,grupo,proveedor', q => q.order('codigo'));
+    operDatos = { partes, equipos };
+    equipos.forEach(e => grupoPorEquipo[e.codigo] = e);
+    const grupos = [...new Set(equipos.map(e => e.grupo).filter(Boolean))].sort();
+    const sel = document.getElementById('oGrupo'), previo = sel.value;
+    sel.innerHTML = '<option value="">Todos</option>' + grupos.map(g => `<option value="${escapar(g)}">${escapar(g)}</option>`).join('');
+    sel.value = previo;
+    mensaje('msgOper', partes.length + ' partes en el periodo.', 'ok');
+    renderOper();
+  } catch (e) { mensaje('msgOper', 'Error: ' + e.message, 'error'); }
+}
+
+function setVista(v) {
+  vistaOper = v;
+  document.querySelectorAll('.tabOper').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
+  const esMaestro = v === 'maestro';
+  document.getElementById('cardReportes').classList.toggle('oculto', esMaestro);
+  document.getElementById('cardMaestro').classList.toggle('oculto', !esMaestro);
+  if (esMaestro) cargarMaestro(); else renderOper();
+}
+
+// ---------- Maestro de equipos (se administra aquí en Operaciones) ----------
+let maestroDatos = [];
+let codigoEditando = null;
+
+async function cargarMaestro() {
+  const { data, error } = await sb.from('equipos').select('*').order('codigo');
+  if (error) { mensaje('msgMaestro', 'Error: ' + error.message, 'error'); return; }
+  maestroDatos = data || [];
+  const grupos = [...new Set(maestroDatos.map(e => e.grupo).filter(Boolean))].sort();
+  document.getElementById('fGrupo').innerHTML = grupos.map(g => `<option>${escapar(g)}</option>`).join('');
+  renderMaestro();
+}
+
+function renderMaestro() {
+  const q = (document.getElementById('mBuscar').value || '').trim().toUpperCase();
+  const lista = maestroDatos.filter(e => !q || e.codigo.toUpperCase().includes(q) || (e.nombre || '').toUpperCase().includes(q));
+  document.getElementById('cuerpoMaestro').innerHTML = lista.map(e => `
+    <tr>
+      <td>${escapar(e.codigo)}</td><td>${escapar(e.nombre)}</td><td>${escapar(e.grupo)}</td>
+      <td>${escapar([e.marca, e.modelo].filter(Boolean).join(' '))}</td><td>${escapar(e.proveedor || '')}</td>
+      <td>${e.en_operacion ? 'Sí' : 'No'}</td><td>${e.activo ? 'Sí' : 'No'}</td>
+      <td><button class="sec" onclick="editarEquipo('${escapar(e.codigo)}')">Editar</button></td>
+    </tr>`).join('');
+}
+
+function nuevoEquipo() {
+  codigoEditando = null;
+  document.getElementById('tituloForm').textContent = 'Nuevo equipo';
+  llenarForm({ activo: true, en_operacion: true });
+}
+
+function editarEquipo(codigo) {
+  codigoEditando = codigo;
+  document.getElementById('tituloForm').textContent = 'Editar ' + codigo;
+  llenarForm(maestroDatos.find(e => e.codigo === codigo) || {});
+}
+
+function llenarForm(e) {
+  document.getElementById('fCodigo').value = e.codigo || '';
+  document.getElementById('fCodigo').disabled = !!codigoEditando;
+  document.getElementById('fNombre').value = e.nombre || '';
+  document.getElementById('fGrupo').value = e.grupo || '';
+  document.getElementById('fMarca').value = e.marca || '';
+  document.getElementById('fModelo').value = e.modelo || '';
+  document.getElementById('fSerie').value = e.serie || '';
+  document.getElementById('fAnio').value = e.anio || '';
+  document.getElementById('fProveedor').value = e.proveedor || '';
+  document.getElementById('fRazon').value = e.razon_social || '';
+  document.getElementById('fEnOper').checked = !!e.en_operacion;
+  document.getElementById('fActivo').checked = !!e.activo;
+  document.getElementById('formEquipo').classList.remove('oculto');
+}
+
+function cerrarForm() { document.getElementById('formEquipo').classList.add('oculto'); }
+
+async function guardarEquipo() {
+  const v = id => document.getElementById(id).value.trim();
+  const registro = {
+    codigo: v('fCodigo').toUpperCase(), nombre: v('fNombre'), grupo: v('fGrupo'),
+    marca: v('fMarca') || null, modelo: v('fModelo') || null, serie: v('fSerie') || null,
+    anio: v('fAnio') ? Number(v('fAnio')) : null, proveedor: v('fProveedor') || null,
+    razon_social: v('fRazon') || null,
+    en_operacion: document.getElementById('fEnOper').checked,
+    activo: document.getElementById('fActivo').checked
+  };
+  if (!registro.codigo || !registro.nombre || !registro.grupo) { mensaje('msgMaestro', 'Código, nombre y grupo son obligatorios.', 'error'); return; }
+  const { error } = codigoEditando
+    ? await sb.from('equipos').update(registro).eq('codigo', codigoEditando)
+    : await sb.from('equipos').insert(registro);
+  if (error) { mensaje('msgMaestro', 'No se pudo guardar: ' + error.message, 'error'); return; }
+  mensaje('msgMaestro', 'Guardado.', 'ok');
+  cerrarForm();
+  await cargarMaestro();
+}
+
+function renderOper() {
+  const grupo = document.getElementById('oGrupo').value;
+  const partes = operDatos.partes.filter(p => !grupo || (grupoPorEquipo[p.equipo_codigo] || {}).grupo === grupo);
+  const hmDe = p => p.hm != null ? Number(p.hm) : (Number(p.h_final) - Number(p.h_inicial));
+  const agrupa = {};
+  partes.forEach(p => {
+    const k = p.equipo_codigo;
+    if (!agrupa[k]) agrupa[k] = { equipo: k, grupo: (grupoPorEquipo[k] || {}).grupo || '', proveedor: (grupoPorEquipo[k] || {}).proveedor || '', partes: 0, dias: new Set(), hm: 0, gal: 0, v1: 0, v05: 0 };
+    const a = agrupa[k];
+    a.partes++; a.dias.add(p.fecha);
+    if (!GRUPOS_SIN_HM.includes(a.grupo)) a.hm += hmDe(p);
+    a.gal += Number(p.combustible_gal || 0);
+    a.v1 += Number(p.viajes_mayor_1km || 0); a.v05 += Number(p.viajes_menor_05km || 0);
+  });
+  const filas = Object.values(agrupa).sort((x, y) => x.equipo.localeCompare(y.equipo));
+  const f1 = n => Number(n).toFixed(1);
+  let cab, rows;
+  if (vistaOper === 'equipos') {
+    cab = ['Equipo','Grupo','Proveedor','Partes','HM','Combustible (gal)','Viajes >1 km','Viajes <0.5 km'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.proveedor, a.partes, f1(a.hm), f1(a.gal), a.v1, a.v05]);
+  } else if (vistaOper === 'combustible') {
+    cab = ['Equipo','Grupo','Combustible (gal)','HM','Gal / HM'];
+    rows = filas.map(a => [a.equipo, a.grupo, f1(a.gal), f1(a.hm), a.hm > 0 ? (a.gal / a.hm).toFixed(2) : '-']);
+  } else if (vistaOper === 'horas') {
+    cab = ['Equipo','Grupo','Días con parte','HM total','HM promedio por parte'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.dias.size, f1(a.hm), a.partes ? (a.hm / a.partes).toFixed(2) : '-']);
+  } else {
+    cab = ['Equipo','Grupo','Viajes >1 km','Viajes <0.5 km','Total viajes'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.v1, a.v05, a.v1 + a.v05]);
+  }
+  filasExport = [cab, ...rows];
+  document.getElementById('cabOper').innerHTML = '<tr>' + cab.map(c => `<th>${escapar(c)}</th>`).join('') + '</tr>';
+  document.getElementById('cuerpoOper').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${escapar(c)}</td>`).join('') + '</tr>').join('');
+}
+
+function exportarCSV() {
+  if (!filasExport.length) return;
+  const txt = filasExport.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'operaciones_' + vistaOper + '.csv';
+  a.click();
+}
+
+async function salir() {
+  await sb.auth.signOut();
+  usuario = null;
+  document.getElementById('barra').classList.add('oculto');
+  document.getElementById('correo').value = '';
+  mostrar('pantallaLogin');
+}
+
+// Al abrir la página: si ya hay sesión, entra directo
+entrar();
+</script>
+</body>
+</html>
