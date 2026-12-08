@@ -517,7 +517,6 @@ async function entrar() {
   document.getElementById('barra').classList.remove('oculto');
   if (error || !data) { usuario = null; mostrar('pantallaSinAcceso'); document.getElementById('btnVolver').classList.add('oculto'); return; }
   usuario = data;
-  if ((data.rol === 'RESIDENTE' || data.rol === 'ADMIN') && !(await mfaListo())) return;
   const nombre = data.nombre || data.email;
   document.getElementById('nombreUsuario').textContent = nombre;
   document.getElementById('rolUsuario').textContent = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
