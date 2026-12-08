@@ -3,140 +3,297 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CCCP - Ingreso al sistema</title>
+<title>CCCP - Sistema de Gestión</title>
 <style>
-  :root { --verde:#1e6b3a; --gris:#f3f4f6; --borde:#d1d5db; --texto:#111827; --rojo:#b91c1c; }
+  :root {
+    --v1:#14532d; --v2:#1e6b3a; --v3:#2f8f55; --oro:#c9a227;
+    --fondo:#f4f6f5; --tinta:#0f172a; --suave:#64748b; --borde:#e2e8f0; --rojo:#b91c1c;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--texto); background:var(--gris); }
-  header { background:var(--verde); color:#fff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { font-size:18px; margin:0; }
-  header .usuario { font-size:13px; opacity:.9; }
-  header button { margin-left:12px; }
-  main { padding:24px; max-width:1200px; margin:0 auto; }
-  .card { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:20px; margin-bottom:16px; }
-  .login { max-width:360px; margin:60px auto; }
-  label { display:block; font-size:13px; margin:10px 0 4px; }
-  input, select { width:100%; padding:9px; border:1px solid var(--borde); border-radius:6px; font-size:14px; }
-  button { background:var(--verde); color:#fff; border:0; border-radius:6px; padding:9px 14px; font-size:14px; cursor:pointer; }
-  button:disabled { opacity:.5; cursor:default; }
-  button.sec { background:#fff; color:var(--verde); border:1px solid var(--verde); }
-  button.peligro { background:var(--rojo); }
-  .modulos { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:14px; }
-  .modulo { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:18px; cursor:pointer; }
-  .modulo:hover { border-color:var(--verde); }
-  .modulo h3 { margin:0 0 6px; font-size:16px; color:var(--verde); }
-  .modulo p { margin:0; font-size:13px; color:#4b5563; }
-  .pendiente { opacity:.55; cursor:not-allowed; }
-  .msg { font-size:13px; margin-top:10px; }
-  .error { color:var(--rojo); }
-  .ok { color:var(--verde); }
-  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
-  th, td { border-bottom:1px solid #e5e7eb; padding:7px 8px; text-align:left; }
-  th { background:#f9fafb; position:sticky; top:0; }
-  .filtros { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-bottom:12px; }
-  .filtros > div { min-width:160px; }
-  .tabla-wrap { max-height:65vh; overflow:auto; border:1px solid var(--borde); border-radius:6px; }
-  .etiqueta { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; background:#e5e7eb; }
-  .etiqueta.APROBADO { background:#d1fae5; }
-  .etiqueta.PENDIENTE { background:#fef3c7; }
-  .etiqueta.VIGENTE { background:#e0e7ff; }
   .oculto { display:none !important; }
-  .tabOper.activa, .tabAdmin.activa { background:#1e6b3a; color:#fff; }
+  body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; color:var(--tinta); background:var(--fondo); min-height:100vh; }
+
+  /* ---------- Controles ---------- */
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; color:#334155; }
+  input, select { width:100%; padding:10px 12px; border:1px solid var(--borde); border-radius:10px; font-size:14px; background:#fff; color:var(--tinta); font-family:inherit; }
+  input:focus, select:focus { outline:none; border-color:var(--v3); box-shadow:0 0 0 3px rgba(47,143,85,.18); }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid transparent; padding:10px 16px; font-size:14px; font-weight:600; transition:all .15s; }
+  .btn { background:var(--v2); color:#fff; box-shadow:0 2px 8px rgba(30,107,58,.25); }
+  .btn:hover { background:var(--v1); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn-sec { background:#fff; color:var(--v2); border-color:#cfe3d6; }
+  .btn-sec:hover { background:#f0f8f3; }
+  .btn-peligro { background:#fff; color:var(--rojo); border-color:#f0c4c4; }
+  .btn-peligro:hover { background:#fdf2f2; }
+  .btn-ancho { width:100%; }
+  .msg { font-size:13px; margin-top:12px; min-height:18px; }
+  .error { color:var(--rojo); }
+  .ok { color:var(--v2); }
+
+  /* ---------- Ingreso ---------- */
+  #pantallaLogin { min-height:100vh; display:grid; grid-template-columns:1.1fr 1fr; }
+  .marca-lateral { background:linear-gradient(135deg, var(--v1), var(--v2) 60%, var(--v3)); color:#fff; padding:64px; display:flex; flex-direction:column; justify-content:center; position:relative; overflow:hidden; }
+  .marca-lateral:after { content:""; position:absolute; right:-120px; bottom:-120px; width:380px; height:380px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .sello { display:inline-block; border:1px solid rgba(255,255,255,.4); padding:5px 12px; border-radius:999px; font-size:11px; letter-spacing:1.2px; margin-bottom:24px; align-self:flex-start; }
+  .marca-lateral h1 { font-size:40px; margin:0 0 12px; letter-spacing:.3px; line-height:1.1; }
+  .marca-lateral p { opacity:.9; max-width:440px; line-height:1.6; margin:0; font-size:15px; }
+  .acceso { display:flex; align-items:center; justify-content:center; padding:40px; }
+  .tarjeta-login { width:100%; max-width:380px; background:#fff; border-radius:18px; box-shadow:0 24px 60px rgba(15,23,42,.14); padding:38px; }
+  .tarjeta-login h2 { margin:0 0 6px; font-size:24px; }
+  .tarjeta-login .sub { color:var(--suave); font-size:14px; margin:0 0 24px; }
+
+  /* ---------- Barra superior ---------- */
+  .barra { background:linear-gradient(90deg, var(--v1), var(--v2)); color:#fff; height:64px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(0,0,0,.12); position:sticky; top:0; z-index:10; }
+  .barra .titulo-app { font-weight:700; letter-spacing:.4px; font-size:16px; }
+  .barra .titulo-app span { font-weight:400; opacity:.8; margin-left:10px; font-size:14px; }
+  .usuario-chip { display:flex; align-items:center; gap:12px; font-size:13px; }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--oro); color:#1f2937; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+  .usuario-datos { line-height:1.25; }
+  .usuario-datos b { font-weight:600; }
+  .usuario-datos small { opacity:.8; font-size:12px; }
+  .barra .btn-sec { background:rgba(255,255,255,.12); color:#fff; border-color:rgba(255,255,255,.35); padding:8px 14px; }
+  .barra .btn-sec:hover { background:rgba(255,255,255,.22); }
+
+  /* ---------- Menú de módulos ---------- */
+  .contenido { padding:32px; max-width:1200px; margin:0 auto; }
+  .titulo-pagina { font-size:24px; margin:0 0 4px; }
+  .subtitulo { color:var(--suave); font-size:14px; margin:0 0 24px; line-height:1.5; }
+  .modulos { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:20px; }
+  .modulo { background:#fff; border-radius:18px; padding:28px; border:1px solid var(--borde); cursor:pointer; position:relative; overflow:hidden; transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .modulo:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:linear-gradient(var(--v3), var(--v1)); }
+  .modulo:hover { transform:translateY(-3px); box-shadow:0 16px 34px rgba(15,23,42,.10); border-color:#bfe0cb; }
+  .icono { width:50px; height:50px; border-radius:14px; background:#e8f5ec; color:var(--v2); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+  .icono svg { width:26px; height:26px; }
+  .modulo h3 { margin:0 0 8px; font-size:18px; }
+  .modulo p { margin:0; color:var(--suave); font-size:14px; line-height:1.5; }
+  .modulo .ir { margin-top:18px; color:var(--v2); font-weight:700; font-size:13px; }
+
+  /* ---------- Operaciones: barra lateral ---------- */
+  .layout { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 64px); }
+  .lateral { background:#fff; border-right:1px solid var(--borde); padding:18px 12px; }
+  .lateral h4 { font-size:11px; letter-spacing:1.1px; color:#94a3b8; margin:16px 10px 8px; text-transform:uppercase; }
+  .lateral h4:first-child { margin-top:4px; }
+  .nav-op { display:block; width:100%; text-align:left; background:none; color:#334155; padding:10px 12px; margin-bottom:3px; font-weight:500; border-radius:10px; }
+  .nav-op:hover { background:#f1f5f9; }
+  .nav-op.activa { background:#e8f5ec; color:var(--v1); font-weight:700; }
+  .principal { padding:28px 32px; min-width:0; }
+  .encabezado-seccion { margin-bottom:16px; }
+  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:22px; box-shadow:0 1px 3px rgba(15,23,42,.04); margin-bottom:16px; }
+  .filtros { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }
+  .filtros > div { min-width:150px; }
+  .tabla-wrap { max-height:62vh; overflow:auto; border:1px solid var(--borde); border-radius:12px; }
+  table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; background:#fff; }
+  th { position:sticky; top:0; background:#f8fafc; color:#475569; text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; padding:11px 12px; border-bottom:1px solid var(--borde); z-index:1; }
+  td { padding:9px 12px; border-bottom:1px solid #f1f5f9; }
+  tbody tr:nth-child(even) td { background:#fcfdfc; }
+  tbody tr:hover td { background:#f0f8f3; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700; background:#e2e8f0; color:#334155; }
+  .badge.APROBADO { background:#dcfce7; color:#166534; }
+  .badge.PENDIENTE { background:#fef3c7; color:#92400e; }
+  .badge.VIGENTE { background:#e0e7ff; color:#3730a3; }
+  .badge.ANULADO { background:#fee2e2; color:#991b1b; }
+  .acciones { display:flex; gap:6px; }
+  .acciones button { padding:6px 10px; font-size:12.5px; }
+  .pie { font-size:12px; color:var(--suave); margin:10px 0 0; }
+  .check { display:flex; align-items:center; gap:8px; font-weight:500; margin-top:26px; }
+  .check input { width:auto; }
+  .form-equipo { margin-top:18px; border-top:1px solid var(--borde); padding-top:18px; }
+  .form-equipo h3 { margin:0 0 12px; font-size:17px; }
+  .botones { display:flex; gap:10px; margin-top:14px; }
+  .iframe-tareo { width:100%; height:calc(100vh - 64px); border:0; display:block; background:#fff; }
+  .sin-acceso { max-width:520px; margin:80px auto; text-align:center; }
+
+  @media (max-width: 860px) {
+    #pantallaLogin { grid-template-columns:1fr; }
+    .marca-lateral { display:none; }
+    .layout { grid-template-columns:1fr; }
+    .lateral { border-right:0; border-bottom:1px solid var(--borde); }
+  }
 </style>
 </head>
 <body>
 
-<header id="barra" class="oculto">
-  <h1 id="titulo">CCCP - Sistema</h1>
-  <div>
-    <span class="usuario" id="usuario"></span>
-    <button class="sec" id="btnVolver" onclick="volverMenu()">Módulos</button>
-    <button class="sec" onclick="salir()">Salir</button>
+<!-- ============ BARRA SUPERIOR ============ -->
+<header id="barra" class="barra oculto">
+  <div class="titulo-app">CCCP<span id="tituloBarra">Sistema de Gestión</span></div>
+  <div class="usuario-chip">
+    <div class="avatar" id="avatar">?</div>
+    <div class="usuario-datos"><b id="nombreUsuario"></b><br><small id="rolUsuario"></small></div>
+    <button class="btn-sec" id="btnVolver" onclick="volverMenu()">Módulos</button>
+    <button class="btn-sec" onclick="salir()">Salir</button>
   </div>
 </header>
 
 <!-- ============ INGRESO ============ -->
-<section id="pantallaLogin" class="login">
-  <div class="card">
-    <h2 style="margin-top:0;color:#1e6b3a;">Ingreso al sistema</h2>
-    <p style="font-size:13px;color:#4b5563;margin-top:0;">Consorcio Cobriza Coris - Pampalca</p>
-    <label for="correo">Correo</label>
-    <input id="correo" type="email" autocomplete="username">
-    <label for="clave">Contraseña</label>
-    <input id="clave" type="password" autocomplete="current-password">
-    <div style="margin-top:14px;"><button id="btnIngresar" onclick="ingresar()" style="width:100%;">Ingresar</button></div>
-    <div id="msgLogin" class="msg"></div>
+<section id="pantallaLogin">
+  <div class="marca-lateral">
+    <span class="sello">CONSORCIO COBRIZA CORIS - PAMPALCA</span>
+    <h1>Sistema de Gestión CCCP</h1>
+    <p>Control de personal, partes diarios, equipos y reportes de operación de la Unidad Minera Cobriza.</p>
+  </div>
+  <div class="acceso">
+    <div class="tarjeta-login">
+      <h2>Bienvenido</h2>
+      <p class="sub">Ingresa con tu correo y contraseña.</p>
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="username">
+      <label for="clave" style="margin-top:16px;">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password">
+      <button id="btnIngresar" class="btn btn-ancho" style="margin-top:24px;" onclick="ingresar()">Ingresar</button>
+      <div id="msgLogin" class="msg"></div>
+    </div>
   </div>
 </section>
 
 <!-- ============ MENÚ DE MÓDULOS ============ -->
 <section id="pantallaMenu" class="oculto">
-  <main>
-    <h2 id="bienvenida"></h2>
-    <p style="font-size:13px;color:#4b5563;">Elige el módulo al que quieres entrar. Solo aparecen los módulos que tu cuenta puede usar.</p>
+  <div class="contenido">
+    <h2 class="titulo-pagina" id="bienvenida"></h2>
+    <p class="subtitulo">Selecciona un módulo para continuar.</p>
     <div class="modulos" id="listaModulos"></div>
-  </main>
+  </div>
 </section>
 
 <!-- ============ SIN ACCESO ============ -->
 <section id="pantallaSinAcceso" class="oculto">
-  <main>
-    <div class="card">
+  <div class="contenido">
+    <div class="tarjeta sin-acceso">
       <h3 style="margin-top:0;">Tu cuenta aún no tiene acceso</h3>
-      <p>Pide a la residencia que active tu cuenta.</p>
+      <p class="subtitulo" style="margin:0;">Pide a la residencia que active tu cuenta.</p>
     </div>
-  </main>
+  </div>
 </section>
 
-<!-- ============ ADMINISTRACIÓN (revisión de partes) ============ -->
+<!-- ============ ADMINISTRACIÓN (tareo) ============ -->
 <section id="pantallaAdmin" class="oculto">
-  <main>
-    <div style="margin-bottom:12px;display:flex;gap:8px;">
-      <button class="sec tabAdmin activa" data-v="partes" onclick="setVistaAdmin('partes')">Partes diarios</button>
-      <button class="sec tabAdmin" data-v="tareo" onclick="setVistaAdmin('tareo')">Tareo de personal</button>
-    </div>
-    <div class="card" id="cardPartes">
-      <div class="filtros">
-        <div><label>Estado</label>
-          <select id="fEstado" onchange="cargarPartes()">
-            <option value="">Todos</option>
-            <option value="PENDIENTE">Pendiente</option>
-            <option value="VIGENTE">Vigente (sin revisar)</option>
-            <option value="APROBADO">Aprobado</option>
-            <option value="ANULADO">Anulado</option>
-          </select></div>
-        <div><label>Equipo</label><input id="fEquipo" placeholder="ej. CV-001" oninput="filtrarLocal()"></div>
-        <div><label>Desde</label><input id="fDesde" type="date" onchange="cargarPartes()"></div>
-        <div><label>Hasta</label><input id="fHasta" type="date" onchange="cargarPartes()"></div>
-        <div><button class="sec" onclick="cargarPartes()">Actualizar</button></div>
+  <iframe id="iframeTareo" class="iframe-tareo" title="Tareo de personal"></iframe>
+</section>
+
+<!-- ============ OPERACIONES ============ -->
+<section id="pantallaOperaciones" class="oculto">
+  <div class="layout">
+    <nav class="lateral">
+      <h4>Partes</h4>
+      <button class="nav-op" data-v="partes" onclick="setVista('partes')">Partes diarios</button>
+      <h4>Reportes</h4>
+      <button class="nav-op" data-v="equipos" onclick="setVista('equipos')">Reporte de equipos</button>
+      <button class="nav-op" data-v="combustible" onclick="setVista('combustible')">Combustible</button>
+      <button class="nav-op" data-v="horas" onclick="setVista('horas')">Horas máquina</button>
+      <button class="nav-op" data-v="viajes" onclick="setVista('viajes')">Viajes</button>
+      <h4>Catálogo</h4>
+      <button class="nav-op" data-v="maestro" onclick="setVista('maestro')">Maestro de equipos</button>
+    </nav>
+
+    <main class="principal">
+
+      <!-- Partes diarios -->
+      <div id="secPartes">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-pagina">Partes diarios</h2>
+          <p class="subtitulo">Revisa, aprueba o elimina los partes registrados.</p>
+        </div>
+        <div class="tarjeta">
+          <div class="filtros">
+            <div><label>Estado</label>
+              <select id="fEstado" onchange="cargarPartes()">
+                <option value="">Todos</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="VIGENTE">Vigente (sin revisar)</option>
+                <option value="APROBADO">Aprobado</option>
+                <option value="ANULADO">Anulado</option>
+              </select></div>
+            <div><label>Equipo</label><input id="fEquipo" placeholder="ej. CV-001" oninput="filtrarLocal()"></div>
+            <div><label>Desde</label><input id="fDesde" type="date" onchange="cargarPartes()"></div>
+            <div><label>Hasta</label><input id="fHasta" type="date" onchange="cargarPartes()"></div>
+            <div><button class="btn-sec" onclick="cargarPartes()">Actualizar</button></div>
+          </div>
+          <div id="msgAdmin" class="msg"></div>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr>
+                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
+                <th>Disponibilidad</th><th>Estado</th><th>Aprobado por</th><th>Acciones</th>
+              </tr></thead>
+              <tbody id="cuerpoAdmin"></tbody>
+            </table>
+          </div>
+          <p class="pie">Mostrando <span id="conteoAdmin">0</span> partes.</p>
+        </div>
       </div>
-      <div id="msgAdmin" class="msg"></div>
-      <div class="tabla-wrap">
-        <table>
-          <thead><tr>
-            <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
-            <th>Disponibilidad</th><th>Estado</th><th>Aprobado por</th><th>Acciones</th>
-          </tr></thead>
-          <tbody id="cuerpoAdmin"></tbody>
-        </table>
+
+      <!-- Reportes -->
+      <div id="secReportes" class="oculto">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-pagina" id="tituloReporte"></h2>
+          <p class="subtitulo">No incluye partes anulados. Camionetas, minibuses y cisternas no suman horas máquina.</p>
+        </div>
+        <div class="tarjeta">
+          <div class="filtros">
+            <div><label>Desde</label><input id="oDesde" type="date"></div>
+            <div><label>Hasta</label><input id="oHasta" type="date"></div>
+            <div><label>Grupo de equipo</label><select id="oGrupo" onchange="renderOper()"><option value="">Todos</option></select></div>
+            <div><button class="btn" onclick="cargarOperaciones()">Generar</button></div>
+            <div><button class="btn-sec" onclick="exportarCSV()">Exportar CSV</button></div>
+          </div>
+          <div id="msgOper" class="msg"></div>
+          <div class="tabla-wrap">
+            <table><thead id="cabOper"></thead><tbody id="cuerpoOper"></tbody></table>
+          </div>
+        </div>
       </div>
-      <p style="font-size:12px;color:#6b7280;">Mostrando <span id="conteoAdmin">0</span> partes.</p>
-    </div>
-    <div class="card oculto" id="cardTareo" style="padding:0;overflow:hidden;">
-      <iframe id="iframeTareo" title="Tareo de personal" style="width:100%;height:80vh;border:0;"></iframe>
-    </div>
-  </main>
+
+      <!-- Maestro de equipos -->
+      <div id="secMaestro" class="oculto">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-pagina">Maestro de equipos</h2>
+          <p class="subtitulo">Alta, edición y desactivación de equipos.</p>
+        </div>
+        <div class="tarjeta">
+          <div class="filtros">
+            <div style="min-width:260px;"><label>Buscar</label><input id="mBuscar" placeholder="código o nombre" oninput="renderMaestro()"></div>
+            <div><button class="btn" onclick="nuevoEquipo()">Nuevo equipo</button></div>
+          </div>
+          <div id="msgMaestro" class="msg"></div>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Código</th><th>Nombre</th><th>Grupo</th><th>Marca / modelo</th><th>Proveedor</th><th>En operación</th><th>Activo</th><th></th></tr></thead>
+              <tbody id="cuerpoMaestro"></tbody>
+            </table>
+          </div>
+          <div id="formEquipo" class="oculto form-equipo">
+            <h3 id="tituloForm"></h3>
+            <div class="filtros">
+              <div><label>Código</label><input id="fCodigo"></div>
+              <div><label>Nombre</label><input id="fNombre"></div>
+              <div><label>Grupo</label><select id="fGrupo"></select></div>
+              <div><label>Marca</label><input id="fMarca"></div>
+              <div><label>Modelo</label><input id="fModelo"></div>
+              <div><label>Serie</label><input id="fSerie"></div>
+              <div><label>Año</label><input id="fAnio" type="number"></div>
+              <div><label>Proveedor</label><select id="fProveedor"><option value="">(ninguno / propio)</option><option>ECOSE</option><option>ECOPASEM</option><option>TERCEROS</option></select></div>
+              <div><label>Razón social</label><input id="fRazon"></div>
+              <div><label class="check"><input type="checkbox" id="fEnOper"> En operación</label></div>
+              <div><label class="check"><input type="checkbox" id="fActivo"> Activo</label></div>
+            </div>
+            <div class="botones"><button class="btn" onclick="guardarEquipo()">Guardar</button><button class="btn-sec" onclick="cerrarForm()">Cancelar</button></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
 </section>
 
 <!-- ============ PROVEEDOR (solo lectura) ============ -->
 <section id="pantallaProveedor" class="oculto">
-  <main>
-    <div class="card">
-      <p style="margin-top:0;font-size:13px;">Partes diarios de los equipos de tu empresa. Solo lectura.</p>
+  <div class="contenido">
+    <h2 class="titulo-pagina">Partes diarios de tus equipos</h2>
+    <p class="subtitulo">Consulta de solo lectura.</p>
+    <div class="tarjeta">
       <div class="filtros">
         <div><label>Desde</label><input id="pDesde" type="date" onchange="cargarPartesProveedor()"></div>
         <div><label>Hasta</label><input id="pHasta" type="date" onchange="cargarPartesProveedor()"></div>
-        <div><button class="sec" onclick="cargarPartesProveedor()">Actualizar</button></div>
+        <div><button class="btn-sec" onclick="cargarPartesProveedor()">Actualizar</button></div>
       </div>
       <div id="msgProv" class="msg"></div>
       <div class="tabla-wrap">
@@ -149,74 +306,7 @@
         </table>
       </div>
     </div>
-  </main>
-</section>
-
-<!-- ============ OPERACIONES (reportes) ============ -->
-<section id="pantallaOperaciones" class="oculto">
-  <main>
-    <div class="card" id="cardReportes">
-      <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="sec tabOper activa" data-v="equipos" onclick="setVista('equipos')">Reporte de equipos</button>
-        <button class="sec tabOper" data-v="combustible" onclick="setVista('combustible')">Combustible</button>
-        <button class="sec tabOper" data-v="horas" onclick="setVista('horas')">Horas máquina</button>
-        <button class="sec tabOper" data-v="viajes" onclick="setVista('viajes')">Viajes</button>
-        <button class="sec tabOper" data-v="maestro" onclick="setVista('maestro')">Maestro de equipos</button>
-      </div>
-      <div class="filtros">
-        <div><label>Desde</label><input id="oDesde" type="date"></div>
-        <div><label>Hasta</label><input id="oHasta" type="date"></div>
-        <div><label>Grupo de equipo</label><select id="oGrupo" onchange="renderOper()"><option value="">Todos</option></select></div>
-        <div><button onclick="cargarOperaciones()">Generar</button></div>
-        <div><button class="sec" onclick="exportarCSV()">Exportar CSV</button></div>
-      </div>
-      <div id="msgOper" class="msg"></div>
-      <div class="tabla-wrap">
-        <table><thead id="cabOper"></thead><tbody id="cuerpoOper"></tbody></table>
-      </div>
-      <p style="font-size:12px;color:#6b7280;">No incluye partes anulados. Las horas máquina usan el campo HM de cada parte; camionetas, minibuses y cisternas no suman HM.</p>
-    </div>
-    <div class="card oculto" id="cardMaestro">
-      <div class="filtros">
-        <div><label>Buscar</label><input id="mBuscar" placeholder="código o nombre" oninput="renderMaestro()"></div>
-        <div><button onclick="nuevoEquipo()">Nuevo equipo</button></div>
-      </div>
-      <div id="msgMaestro" class="msg"></div>
-      <div class="tabla-wrap">
-        <table>
-          <thead><tr><th>Código</th><th>Nombre</th><th>Grupo</th><th>Marca / modelo</th><th>Proveedor</th><th>En operación</th><th>Activo</th><th></th></tr></thead>
-          <tbody id="cuerpoMaestro"></tbody>
-        </table>
-      </div>
-      <div id="formEquipo" class="oculto" style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:12px;">
-        <h3 id="tituloForm" style="margin:0 0 8px;"></h3>
-        <div class="filtros">
-          <div><label>Código</label><input id="fCodigo"></div>
-          <div><label>Nombre</label><input id="fNombre"></div>
-          <div><label>Grupo</label><select id="fGrupo"></select></div>
-          <div><label>Marca</label><input id="fMarca"></div>
-          <div><label>Modelo</label><input id="fModelo"></div>
-          <div><label>Serie</label><input id="fSerie"></div>
-          <div><label>Año</label><input id="fAnio" type="number"></div>
-          <div><label>Proveedor</label><select id="fProveedor"><option value="">(ninguno / propio)</option><option>ECOSE</option><option>ECOPASEM</option><option>TERCEROS</option></select></div>
-          <div><label>Razón social</label><input id="fRazon"></div>
-          <div><label><input type="checkbox" id="fEnOper" style="width:auto;"> En operación</label></div>
-          <div><label><input type="checkbox" id="fActivo" style="width:auto;"> Activo</label></div>
-        </div>
-        <div style="margin-top:10px;display:flex;gap:8px;"><button onclick="guardarEquipo()">Guardar</button><button class="sec" onclick="cerrarForm()">Cancelar</button></div>
-      </div>
-    </div>
-  </main>
-</section>
-
-<!-- ============ MÓDULOS EN ESPERA ============ -->
-<section id="pantallaEspera" class="oculto">
-  <main>
-    <div class="card">
-      <h3 id="tituloEspera" style="margin-top:0;"></h3>
-      <p>Este módulo todavía no está construido.</p>
-    </div>
-  </main>
+  </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -225,25 +315,40 @@ const SUPABASE_URL = 'https://ajiefxzravruwmqxdklk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_0g1SXMWbT8FfpB8WTps3Cg_yFk2TmLe';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let usuario = null;   // fila de la tabla usuarios
-let partesCache = [];
+// Tareo: la página existente se muestra dentro de Administración (mismo sitio, misma sesión)
+const URL_TAREO = 'https://eulerab-jpg.github.io/rrhh-cccp/';
+// Estos grupos no suman en horas máquina (igual que el reporte de WhatsApp)
+const GRUPOS_SIN_HM = ['CAMIONETA', 'MINIBUS', 'CISTERNA DE AGUA', 'CISTERNA DE COMBUSTIBLE'];
 
-// Módulos según el rol. TAREO: solo ADMIN/RESIDENTE. OPERACIONES: en espera.
+const ICONOS = {
+  personas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  grafico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  documento: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
+};
+
+let usuario = null;
+let partesCache = [];
+let operDatos = { partes: [], equipos: [] };
+let vistaOper = 'partes';
+let filasExport = [];
+let tareoCargado = false;
+const grupoPorEquipo = {};
+
 function modulosDe(rol, proveedor) {
   if (rol === 'RESIDENTE' || rol === 'ADMIN') {
     return [
-      { id:'admin', nombre:'Administración', desc:'Partes diarios y tareo de personal.' },
-      { id:'operaciones', nombre:'Operaciones', desc:'Reportes de equipos, combustible, horas máquina y viajes.' },
+      { id: 'admin', nombre: 'Administración', icono: ICONOS.personas, desc: 'Personal y tareo de la unidad.' },
+      { id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, horas máquina, viajes y maestro de equipos.' }
     ];
   }
   if (rol === 'CONSULTA') {
-    return [{ id:'proveedor', nombre:'Partes de ' + proveedor, desc:'Consulta de partes diarios de tus equipos.' }];
+    return [{ id: 'proveedor', nombre: 'Partes de ' + proveedor, icono: ICONOS.documento, desc: 'Consulta de los partes diarios de tus equipos.' }];
   }
   return [];
 }
 
 function mostrar(id) {
-  ['pantallaLogin','pantallaMenu','pantallaSinAcceso','pantallaAdmin','pantallaProveedor','pantallaOperaciones','pantallaEspera']
+  ['pantallaLogin', 'pantallaMenu', 'pantallaSinAcceso', 'pantallaAdmin', 'pantallaOperaciones', 'pantallaProveedor']
     .forEach(s => document.getElementById(s).classList.toggle('oculto', s !== id));
 }
 
@@ -253,6 +358,13 @@ function mensaje(id, texto, tipo) {
   el.className = 'msg ' + (tipo || '');
 }
 
+function escapar(t) {
+  return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function etiqueta(estado) { return '<span class="badge ' + escapar(estado) + '">' + escapar(estado) + '</span>'; }
+function fmtHora(h) { return h == null ? '' : Number(h).toFixed(1); }
+
+// ---------- Ingreso ----------
 async function ingresar() {
   const correo = document.getElementById('correo').value.trim();
   const clave = document.getElementById('clave').value;
@@ -268,12 +380,16 @@ async function ingresar() {
 
 async function entrar() {
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) { mostrar('pantallaLogin'); return; }
+  if (!user) { mostrar('pantallaLogin'); document.getElementById('barra').classList.add('oculto'); return; }
   const { data, error } = await sb.from('usuarios').select('*').eq('id', user.id).maybeSingle();
-  if (error || !data) { mostrar('pantallaSinAcceso'); document.getElementById('barra').classList.remove('oculto'); return; }
-  usuario = data;
   document.getElementById('barra').classList.remove('oculto');
-  document.getElementById('usuario').textContent = (data.nombre || data.email) + ' - ' + data.rol;
+  if (error || !data) { usuario = null; mostrar('pantallaSinAcceso'); document.getElementById('btnVolver').classList.add('oculto'); return; }
+  usuario = data;
+  const nombre = data.nombre || data.email;
+  document.getElementById('nombreUsuario').textContent = nombre;
+  const rolTxt = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
+  document.getElementById('rolUsuario').textContent = rolTxt;
+  document.getElementById('avatar').textContent = nombre.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
   const mods = modulosDe(data.rol, data.proveedor);
   if (mods.length === 0) { mostrar('pantallaSinAcceso'); return; }
   if (mods.length === 1) { abrirModulo(mods[0].id); return; }
@@ -281,30 +397,35 @@ async function entrar() {
 }
 
 function mostrarMenu(mods) {
-  document.getElementById('titulo').textContent = 'CCCP - Sistema';
-  document.getElementById('bienvenida').textContent = 'Bienvenido' + (usuario.nombre ? ', ' + usuario.nombre : '');
+  document.getElementById('tituloBarra').textContent = 'Sistema de Gestión';
+  document.getElementById('btnVolver').classList.add('oculto');
+  document.getElementById('bienvenida').textContent = 'Bienvenido' + (usuario.nombre ? ', ' + usuario.nombre.split(' ')[0] : '');
   const cont = document.getElementById('listaModulos');
-  cont.innerHTML = '';
-  mods.forEach(m => {
-    const d = document.createElement('div');
-    d.className = 'modulo' + (m.espera ? ' pendiente' : '');
-    d.innerHTML = '<h3></h3><p></p>';
-    d.querySelector('h3').textContent = m.nombre;
-    d.querySelector('p').textContent = m.desc;
-    d.onclick = () => abrirModulo(m.id);
-    cont.appendChild(d);
-  });
+  cont.innerHTML = mods.map(m => `
+    <div class="modulo" onclick="abrirModulo('${m.id}')">
+      <div class="icono">${m.icono}</div>
+      <h3>${escapar(m.nombre)}</h3>
+      <p>${escapar(m.desc)}</p>
+      <div class="ir">Ingresar &rarr;</div>
+    </div>`).join('');
   mostrar('pantallaMenu');
 }
 
 function abrirModulo(id) {
   const mods = modulosDe(usuario.rol, usuario.proveedor);
   const m = mods.find(x => x.id === id);
-  document.getElementById('titulo').textContent = m ? m.nombre : 'CCCP - Sistema';
-  if (id === 'admin') { mostrar('pantallaAdmin'); setVistaAdmin('partes'); cargarPartes(); }
-  else if (id === 'operaciones') { mostrar('pantallaOperaciones'); cargarOperaciones(); }
-  else if (id === 'proveedor') { mostrar('pantallaProveedor'); cargarPartesProveedor(); }
-  else { document.getElementById('tituloEspera').textContent = m ? m.nombre : id; mostrar('pantallaEspera'); }
+  document.getElementById('tituloBarra').textContent = m ? m.nombre : 'Sistema de Gestión';
+  document.getElementById('btnVolver').classList.toggle('oculto', mods.length <= 1);
+  if (id === 'admin') {
+    mostrar('pantallaAdmin');
+    if (!tareoCargado) { document.getElementById('iframeTareo').src = URL_TAREO; tareoCargado = true; }
+  } else if (id === 'operaciones') {
+    mostrar('pantallaOperaciones');
+    setVista(vistaOper);
+  } else if (id === 'proveedor') {
+    mostrar('pantallaProveedor');
+    cargarPartesProveedor();
+  }
 }
 
 function volverMenu() {
@@ -312,24 +433,26 @@ function volverMenu() {
   if (mods.length > 1) mostrarMenu(mods); else abrirModulo(mods[0].id);
 }
 
-function etiqueta(estado) { return '<span class="etiqueta ' + estado + '">' + estado + '</span>'; }
-function fmtHora(h) { return h == null ? '' : Number(h).toFixed(1); }
-function escapar(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// ---------- Operaciones: navegación ----------
+const TITULOS_REPORTE = {
+  equipos: 'Reporte de equipos',
+  combustible: 'Combustible',
+  horas: 'Horas máquina',
+  viajes: 'Viajes (> 1 km y < 0.5 km)'
+};
 
-// ---------- Administración ----------
-// Tareo: la página existente se muestra dentro de este módulo (mismo sitio y mismo proyecto de Supabase, así la sesión se comparte)
-const URL_TAREO = 'https://eulerab-jpg.github.io/rrhh-cccp/';
-
-function setVistaAdmin(v) {
-  document.querySelectorAll('.tabAdmin').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
-  document.getElementById('cardPartes').classList.toggle('oculto', v !== 'partes');
-  document.getElementById('cardTareo').classList.toggle('oculto', v !== 'tareo');
-  if (v === 'tareo') {
-    const fr = document.getElementById('iframeTareo');
-    if (!fr.src) fr.src = URL_TAREO;
-  }
+function setVista(v) {
+  vistaOper = v;
+  document.querySelectorAll('.nav-op').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
+  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : 'secReportes';
+  ['secPartes', 'secReportes', 'secMaestro'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
+  if (v === 'partes') { cargarPartes(); return; }
+  if (v === 'maestro') { cargarMaestro(); return; }
+  document.getElementById('tituloReporte').textContent = TITULOS_REPORTE[v];
+  if (operDatos.partes.length) renderOper(); else cargarOperaciones();
 }
 
+// ---------- Partes diarios ----------
 async function cargarPartes() {
   mensaje('msgAdmin', 'Cargando...');
   let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).order('n_reporte', { ascending: false }).limit(1000);
@@ -349,16 +472,15 @@ function filtrarLocal() {
   const eq = document.getElementById('fEquipo').value.trim().toUpperCase();
   const lista = partesCache.filter(p => !eq || (p.equipo_codigo || '').toUpperCase().includes(eq));
   document.getElementById('conteoAdmin').textContent = lista.length;
-  const cuerpo = document.getElementById('cuerpoAdmin');
-  cuerpo.innerHTML = lista.map(p => `
+  document.getElementById('cuerpoAdmin').innerHTML = lista.map(p => `
     <tr>
       <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
-      <td>${escapar(p.equipo_codigo)}</td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
+      <td><b>${escapar(p.equipo_codigo)}</b></td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
       <td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td><td>${escapar(p.aprobado_por || '')}</td>
-      <td>
-        ${p.estado !== 'APROBADO' ? `<button class="sec" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
-        <button class="sec peligro" style="color:#b91c1c;border-color:#b91c1c;" onclick="eliminar(${p.id})">Eliminar</button>
-      </td>
+      <td><div class="acciones">
+        ${p.estado !== 'APROBADO' ? `<button class="btn-sec" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
+        <button class="btn-peligro" onclick="eliminar(${p.id})">Eliminar</button>
+      </div></td>
     </tr>`).join('');
 }
 
@@ -379,32 +501,7 @@ async function eliminar(id) {
   cargarPartes();
 }
 
-// ---------- Proveedor (solo lectura) ----------
-async function cargarPartesProveedor() {
-  mensaje('msgProv', 'Cargando...');
-  let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).limit(1000);
-  const d = document.getElementById('pDesde').value, h = document.getElementById('pHasta').value;
-  if (d) q = q.gte('fecha', d);
-  if (h) q = q.lte('fecha', h);
-  const { data, error } = await q;
-  if (error) { mensaje('msgProv', 'Error: ' + error.message, 'error'); return; }
-  mensaje('msgProv', (data || []).length ? '' : 'No hay partes para este periodo.');
-  document.getElementById('cuerpoProv').innerHTML = (data || []).map(p => `
-    <tr>
-      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
-      <td>${escapar(p.equipo_codigo)}</td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
-      <td>${fmtHora(p.hm)}</td><td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td>
-    </tr>`).join('');
-}
-
-// ---------- Operaciones (reportes) ----------
-// Estos grupos no suman en horas máquina (igual que el reporte de WhatsApp)
-const GRUPOS_SIN_HM = ['CAMIONETA', 'MINIBUS', 'CISTERNA DE AGUA', 'CISTERNA DE COMBUSTIBLE'];
-let operDatos = { partes: [], equipos: [] };
-let vistaOper = 'equipos';
-let filasExport = [];
-const grupoPorEquipo = {};
-
+// ---------- Reportes (Operaciones) ----------
 // Lee todas las filas en bloques de 1000 (Supabase limita cada consulta)
 async function fetchTodo(tabla, columnas, aplicar) {
   let out = [], desde = 0; const paso = 1000;
@@ -437,16 +534,51 @@ async function cargarOperaciones() {
   } catch (e) { mensaje('msgOper', 'Error: ' + e.message, 'error'); }
 }
 
-function setVista(v) {
-  vistaOper = v;
-  document.querySelectorAll('.tabOper').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
-  const esMaestro = v === 'maestro';
-  document.getElementById('cardReportes').classList.toggle('oculto', esMaestro);
-  document.getElementById('cardMaestro').classList.toggle('oculto', !esMaestro);
-  if (esMaestro) cargarMaestro(); else renderOper();
+function renderOper() {
+  const grupo = document.getElementById('oGrupo').value;
+  const partes = operDatos.partes.filter(p => !grupo || (grupoPorEquipo[p.equipo_codigo] || {}).grupo === grupo);
+  const hmDe = p => p.hm != null ? Number(p.hm) : (Number(p.h_final) - Number(p.h_inicial));
+  const agrupa = {};
+  partes.forEach(p => {
+    const k = p.equipo_codigo;
+    if (!agrupa[k]) agrupa[k] = { equipo: k, grupo: (grupoPorEquipo[k] || {}).grupo || '', proveedor: (grupoPorEquipo[k] || {}).proveedor || '', partes: 0, dias: new Set(), hm: 0, gal: 0, v1: 0, v05: 0 };
+    const a = agrupa[k];
+    a.partes++; a.dias.add(p.fecha);
+    if (!GRUPOS_SIN_HM.includes(a.grupo)) a.hm += hmDe(p);
+    a.gal += Number(p.combustible_gal || 0);
+    a.v1 += Number(p.viajes_mayor_1km || 0); a.v05 += Number(p.viajes_menor_05km || 0);
+  });
+  const filas = Object.values(agrupa).sort((x, y) => x.equipo.localeCompare(y.equipo));
+  const f1 = n => Number(n).toFixed(1);
+  let cab, rows;
+  if (vistaOper === 'equipos') {
+    cab = ['Equipo', 'Grupo', 'Proveedor', 'Partes', 'HM', 'Combustible (gal)', 'Viajes >1 km', 'Viajes <0.5 km'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.proveedor, a.partes, f1(a.hm), f1(a.gal), a.v1, a.v05]);
+  } else if (vistaOper === 'combustible') {
+    cab = ['Equipo', 'Grupo', 'Combustible (gal)', 'HM', 'Gal / HM'];
+    rows = filas.map(a => [a.equipo, a.grupo, f1(a.gal), f1(a.hm), a.hm > 0 ? (a.gal / a.hm).toFixed(2) : '-']);
+  } else if (vistaOper === 'horas') {
+    cab = ['Equipo', 'Grupo', 'Días con parte', 'HM total', 'HM promedio por parte'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.dias.size, f1(a.hm), a.partes ? (a.hm / a.partes).toFixed(2) : '-']);
+  } else {
+    cab = ['Equipo', 'Grupo', 'Viajes >1 km', 'Viajes <0.5 km', 'Total viajes'];
+    rows = filas.map(a => [a.equipo, a.grupo, a.v1, a.v05, a.v1 + a.v05]);
+  }
+  filasExport = [cab, ...rows];
+  document.getElementById('cabOper').innerHTML = '<tr>' + cab.map(c => `<th>${escapar(c)}</th>`).join('') + '</tr>';
+  document.getElementById('cuerpoOper').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${escapar(c)}</td>`).join('') + '</tr>').join('');
 }
 
-// ---------- Maestro de equipos (se administra aquí en Operaciones) ----------
+function exportarCSV() {
+  if (!filasExport.length) return;
+  const txt = filasExport.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'operaciones_' + vistaOper + '.csv';
+  a.click();
+}
+
+// ---------- Maestro de equipos ----------
 let maestroDatos = [];
 let codigoEditando = null;
 
@@ -464,10 +596,10 @@ function renderMaestro() {
   const lista = maestroDatos.filter(e => !q || e.codigo.toUpperCase().includes(q) || (e.nombre || '').toUpperCase().includes(q));
   document.getElementById('cuerpoMaestro').innerHTML = lista.map(e => `
     <tr>
-      <td>${escapar(e.codigo)}</td><td>${escapar(e.nombre)}</td><td>${escapar(e.grupo)}</td>
+      <td><b>${escapar(e.codigo)}</b></td><td>${escapar(e.nombre)}</td><td>${escapar(e.grupo)}</td>
       <td>${escapar([e.marca, e.modelo].filter(Boolean).join(' '))}</td><td>${escapar(e.proveedor || '')}</td>
       <td>${e.en_operacion ? 'Sí' : 'No'}</td><td>${e.activo ? 'Sí' : 'No'}</td>
-      <td><button class="sec" onclick="editarEquipo('${escapar(e.codigo)}')">Editar</button></td>
+      <td><button class="btn-sec" onclick="editarEquipo('${escapar(e.codigo)}')">Editar</button></td>
     </tr>`).join('');
 }
 
@@ -521,57 +653,35 @@ async function guardarEquipo() {
   await cargarMaestro();
 }
 
-function renderOper() {
-  const grupo = document.getElementById('oGrupo').value;
-  const partes = operDatos.partes.filter(p => !grupo || (grupoPorEquipo[p.equipo_codigo] || {}).grupo === grupo);
-  const hmDe = p => p.hm != null ? Number(p.hm) : (Number(p.h_final) - Number(p.h_inicial));
-  const agrupa = {};
-  partes.forEach(p => {
-    const k = p.equipo_codigo;
-    if (!agrupa[k]) agrupa[k] = { equipo: k, grupo: (grupoPorEquipo[k] || {}).grupo || '', proveedor: (grupoPorEquipo[k] || {}).proveedor || '', partes: 0, dias: new Set(), hm: 0, gal: 0, v1: 0, v05: 0 };
-    const a = agrupa[k];
-    a.partes++; a.dias.add(p.fecha);
-    if (!GRUPOS_SIN_HM.includes(a.grupo)) a.hm += hmDe(p);
-    a.gal += Number(p.combustible_gal || 0);
-    a.v1 += Number(p.viajes_mayor_1km || 0); a.v05 += Number(p.viajes_menor_05km || 0);
-  });
-  const filas = Object.values(agrupa).sort((x, y) => x.equipo.localeCompare(y.equipo));
-  const f1 = n => Number(n).toFixed(1);
-  let cab, rows;
-  if (vistaOper === 'equipos') {
-    cab = ['Equipo','Grupo','Proveedor','Partes','HM','Combustible (gal)','Viajes >1 km','Viajes <0.5 km'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.proveedor, a.partes, f1(a.hm), f1(a.gal), a.v1, a.v05]);
-  } else if (vistaOper === 'combustible') {
-    cab = ['Equipo','Grupo','Combustible (gal)','HM','Gal / HM'];
-    rows = filas.map(a => [a.equipo, a.grupo, f1(a.gal), f1(a.hm), a.hm > 0 ? (a.gal / a.hm).toFixed(2) : '-']);
-  } else if (vistaOper === 'horas') {
-    cab = ['Equipo','Grupo','Días con parte','HM total','HM promedio por parte'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.dias.size, f1(a.hm), a.partes ? (a.hm / a.partes).toFixed(2) : '-']);
-  } else {
-    cab = ['Equipo','Grupo','Viajes >1 km','Viajes <0.5 km','Total viajes'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.v1, a.v05, a.v1 + a.v05]);
-  }
-  filasExport = [cab, ...rows];
-  document.getElementById('cabOper').innerHTML = '<tr>' + cab.map(c => `<th>${escapar(c)}</th>`).join('') + '</tr>';
-  document.getElementById('cuerpoOper').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${escapar(c)}</td>`).join('') + '</tr>').join('');
-}
-
-function exportarCSV() {
-  if (!filasExport.length) return;
-  const txt = filasExport.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'operaciones_' + vistaOper + '.csv';
-  a.click();
+// ---------- Proveedor (solo lectura) ----------
+async function cargarPartesProveedor() {
+  mensaje('msgProv', 'Cargando...');
+  let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).limit(1000);
+  const d = document.getElementById('pDesde').value, h = document.getElementById('pHasta').value;
+  if (d) q = q.gte('fecha', d);
+  if (h) q = q.lte('fecha', h);
+  const { data, error } = await q;
+  if (error) { mensaje('msgProv', 'Error: ' + error.message, 'error'); return; }
+  mensaje('msgProv', (data || []).length ? '' : 'No hay partes para este periodo.');
+  document.getElementById('cuerpoProv').innerHTML = (data || []).map(p => `
+    <tr>
+      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+      <td><b>${escapar(p.equipo_codigo)}</b></td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
+      <td>${fmtHora(p.hm)}</td><td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td>
+    </tr>`).join('');
 }
 
 async function salir() {
   await sb.auth.signOut();
   usuario = null;
+  tareoCargado = false;
+  document.getElementById('iframeTareo').src = 'about:blank';
+  document.getElementById('clave').value = '';
   document.getElementById('barra').classList.add('oculto');
-  document.getElementById('correo').value = '';
   mostrar('pantallaLogin');
 }
+
+document.getElementById('clave').addEventListener('keydown', e => { if (e.key === 'Enter') ingresar(); });
 
 // Al abrir la página: si ya hay sesión, entra directo
 entrar();
