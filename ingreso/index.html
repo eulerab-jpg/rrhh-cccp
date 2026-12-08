@@ -124,6 +124,7 @@
   #secPartes .tabla-wrap { overflow-x:hidden; }
   #secPartes .acciones { flex-wrap:nowrap; }
   #secPartes .acciones button { padding:4px 7px; font-size:12px; }
+  #mfaQr svg { width:180px; height:180px; display:block; }
   .iframe-tareo { width:100%; height:calc(100vh - 64px); border:0; display:block; background:#fff; }
 
   /* ---------- Modal ---------- */
@@ -182,6 +183,25 @@
       <input id="clave" type="password" autocomplete="current-password">
       <button id="btnIngresar" class="btn btn-ancho" style="margin-top:24px;" onclick="ingresar()">Ingresar</button>
       <div id="msgLogin" class="msg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VERIFICACIÓN EN DOS PASOS (ADMIN y RESIDENTE) ============ -->
+<section id="pantallaMfa" class="oculto">
+  <div class="acceso" style="min-height:calc(100vh - 64px);">
+    <div class="tarjeta-login">
+      <h2 id="mfaTitulo">Verificación en dos pasos</h2>
+      <p class="sub" id="mfaSub"></p>
+      <div id="bloqueInscribir" class="oculto">
+        <div id="mfaQr" style="background:#fff;padding:12px;border-radius:8px;width:fit-content;margin:0 auto;"></div>
+        <p class="sub" style="margin-top:12px;">¿No puedes escanear el QR? Ingresa esta clave en tu app: <b id="mfaSecreto"></b></p>
+      </div>
+      <label for="mfaCodigo" style="margin-top:16px;">Código de 6 dígitos</label>
+      <input id="mfaCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button class="btn btn-ancho" style="margin-top:24px;" onclick="confirmarMfa()">Confirmar</button>
+      <button class="btn-sec btn-ancho" style="margin-top:10px;" onclick="salir()">Salir</button>
+      <div id="msgMfa" class="msg"></div>
     </div>
   </div>
 </section>
@@ -472,7 +492,7 @@ function modulosDe(rol, proveedor) {
 }
 
 function mostrar(id) {
-  ['pantallaLogin', 'pantallaMenu', 'pantallaSinAcceso', 'pantallaAdmin', 'pantallaOperaciones', 'pantallaProveedor']
+  ['pantallaLogin', 'pantallaMfa', 'pantallaMenu', 'pantallaSinAcceso', 'pantallaAdmin', 'pantallaOperaciones', 'pantallaProveedor']
     .forEach(s => document.getElementById(s).classList.toggle('oculto', s !== id));
 }
 
@@ -497,6 +517,7 @@ async function entrar() {
   document.getElementById('barra').classList.remove('oculto');
   if (error || !data) { usuario = null; mostrar('pantallaSinAcceso'); document.getElementById('btnVolver').classList.add('oculto'); return; }
   usuario = data;
+  if ((data.rol === 'RESIDENTE' || data.rol === 'ADMIN') && !(await mfaListo())) return;
   const nombre = data.nombre || data.email;
   document.getElementById('nombreUsuario').textContent = nombre;
   document.getElementById('rolUsuario').textContent = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
@@ -505,6 +526,52 @@ async function entrar() {
   if (mods.length === 0) { mostrar('pantallaSinAcceso'); return; }
   if (mods.length === 1) { abrirModulo(mods[0].id); return; }
   mostrarMenu(mods);
+}
+
+// ---------- Verificación en dos pasos (MFA con app autenticadora) ----------
+let mfaFactorId = null;
+
+// Devuelve true solo si la sesión ya pasó el segundo factor. Si no, muestra la pantalla correspondiente.
+async function mfaListo() {
+  const { data: factores } = await sb.auth.mfa.listFactors();
+  const totp = factores?.totp || [];
+  const verificados = totp.filter(f => f.status === 'verified');
+  const { data: nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (verificados.length && nivel?.currentLevel === 'aal2') return true;
+  if (verificados.length) {
+    mfaFactorId = verificados[0].id;
+    mostrarMfa('verificar');
+    return false;
+  }
+  // Sin factor verificado: se quitan intentos anteriores a medias y se inscribe uno nuevo
+  for (const f of totp) await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'CCCP ' + aTexto(new Date()) });
+  if (error) { mostrarMfa('error', 'No se pudo iniciar la verificación: ' + error.message); return false; }
+  mfaFactorId = data.id;
+  document.getElementById('mfaQr').innerHTML = data.totp.qr_code;
+  document.getElementById('mfaSecreto').textContent = data.totp.secret;
+  mostrarMfa('inscribir');
+  return false;
+}
+
+function mostrarMfa(modo, texto) {
+  const inscribir = modo === 'inscribir';
+  document.getElementById('bloqueInscribir').classList.toggle('oculto', !inscribir);
+  document.getElementById('mfaTitulo').textContent = inscribir ? 'Configura tu verificación en dos pasos' : 'Verificación en dos pasos';
+  document.getElementById('mfaSub').textContent = inscribir
+    ? 'Escanea el código QR con Google Authenticator, Microsoft Authenticator o similar, y escribe el código de 6 dígitos que muestra.'
+    : 'Escribe el código de 6 dígitos de tu app de autenticación.';
+  document.getElementById('mfaCodigo').value = '';
+  mensaje('msgMfa', texto || '', texto ? 'error' : '');
+  mostrar('pantallaMfa');
+}
+
+async function confirmarMfa() {
+  const codigo = document.getElementById('mfaCodigo').value.trim();
+  if (!/^\d{6}$/.test(codigo)) { mensaje('msgMfa', 'Escribe los 6 dígitos del código.', 'error'); return; }
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: mfaFactorId, code: codigo });
+  if (error) { mensaje('msgMfa', 'Código incorrecto o vencido. Usa el código actual de tu app.', 'error'); return; }
+  await entrar();
 }
 
 function mostrarMenu(mods) {
