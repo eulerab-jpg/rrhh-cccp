@@ -270,8 +270,8 @@
           <div class="tabla-wrap">
             <table>
               <thead><tr>
-                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proyecto</th><th>Equipo</th><th>Operador</th>
-                <th class="num">H. ini</th><th class="num">H. fin</th><th class="num">HM</th>
+                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proyecto</th><th>Equipo</th><th>Nombre del equipo</th><th>Operador</th>
+                <th class="num">H. ini</th><th class="num">H. fin</th><th class="num">HM</th><th class="num">Viajes &gt; 1 km</th>
                 <th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
               </tr></thead>
               <tbody id="cuerpoPartes"></tbody>
@@ -667,8 +667,10 @@ function filtrarPartes() {
     <tr>
       <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
       <td>${escapar(codigoProyecto(p.proyecto_id))}</td><td><b>${escapar(p.equipo_codigo)}</b></td>
+      <td>${escapar((catalogos.equipoMap[p.equipo_codigo] || {}).nombre || '')}</td>
       <td>${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
       <td class="num">${n1(p.h_inicial)}</td><td class="num">${n1(p.h_final)}</td><td class="num">${n1(hmDe(p))}</td>
+      <td class="num">${p.viajes_mayor_1km ?? 0}</td>
       <td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
       <td class="no-imprimir"><div class="acciones">
         <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
