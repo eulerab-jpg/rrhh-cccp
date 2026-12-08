@@ -9,16 +9,16 @@
     --v1:#14532d; --v2:#1e6b3a; --v3:#2f8f55; --oro:#c9a227;
     --fondo:#f4f6f5; --tinta:#0f172a; --suave:#64748b; --borde:#e2e8f0; --rojo:#b91c1c;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing:border-box; }
   .oculto { display:none !important; }
   body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; color:var(--tinta); background:var(--fondo); min-height:100vh; }
 
   /* ---------- Controles ---------- */
-  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; color:#334155; }
-  input, select { width:100%; padding:10px 12px; border:1px solid var(--borde); border-radius:10px; font-size:14px; background:#fff; color:var(--tinta); font-family:inherit; }
+  label { display:block; font-size:12.5px; font-weight:600; margin:0 0 6px; color:#334155; }
+  input, select { width:100%; padding:9px 11px; border:1px solid var(--borde); border-radius:10px; font-size:14px; background:#fff; color:var(--tinta); font-family:inherit; }
   input:focus, select:focus { outline:none; border-color:var(--v3); box-shadow:0 0 0 3px rgba(47,143,85,.18); }
-  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid transparent; padding:10px 16px; font-size:14px; font-weight:600; transition:all .15s; }
-  .btn { background:var(--v2); color:#fff; box-shadow:0 2px 8px rgba(30,107,58,.25); }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid transparent; padding:9px 15px; font-size:14px; font-weight:600; transition:all .15s; }
+  .btn { background:var(--v2); color:#fff; box-shadow:0 2px 8px rgba(30,107,58,.22); }
   .btn:hover { background:var(--v1); }
   .btn:disabled { opacity:.55; cursor:default; }
   .btn-sec { background:#fff; color:var(--v2); border-color:#cfe3d6; }
@@ -43,7 +43,7 @@
   .tarjeta-login .sub { color:var(--suave); font-size:14px; margin:0 0 24px; }
 
   /* ---------- Barra superior ---------- */
-  .barra { background:linear-gradient(90deg, var(--v1), var(--v2)); color:#fff; height:64px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(0,0,0,.12); position:sticky; top:0; z-index:10; }
+  .barra { background:linear-gradient(90deg, var(--v1), var(--v2)); color:#fff; height:64px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(0,0,0,.12); position:sticky; top:0; z-index:20; }
   .barra .titulo-app { font-weight:700; letter-spacing:.4px; font-size:16px; }
   .barra .titulo-app span { font-weight:400; opacity:.8; margin-left:10px; font-size:14px; }
   .usuario-chip { display:flex; align-items:center; gap:12px; font-size:13px; }
@@ -57,7 +57,7 @@
   /* ---------- Menú de módulos ---------- */
   .contenido { padding:32px; max-width:1200px; margin:0 auto; }
   .titulo-pagina { font-size:24px; margin:0 0 4px; }
-  .subtitulo { color:var(--suave); font-size:14px; margin:0 0 24px; line-height:1.5; }
+  .subtitulo { color:var(--suave); font-size:14px; margin:0 0 20px; line-height:1.5; }
   .modulos { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:20px; }
   .modulo { background:#fff; border-radius:18px; padding:28px; border:1px solid var(--borde); cursor:pointer; position:relative; overflow:hidden; transition:transform .15s, box-shadow .15s, border-color .15s; }
   .modulo:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:linear-gradient(var(--v3), var(--v1)); }
@@ -67,8 +67,9 @@
   .modulo h3 { margin:0 0 8px; font-size:18px; }
   .modulo p { margin:0; color:var(--suave); font-size:14px; line-height:1.5; }
   .modulo .ir { margin-top:18px; color:var(--v2); font-weight:700; font-size:13px; }
+  .sin-acceso { max-width:520px; margin:80px auto; text-align:center; }
 
-  /* ---------- Operaciones: barra lateral ---------- */
+  /* ---------- Operaciones ---------- */
   .layout { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 64px); }
   .lateral { background:#fff; border-right:1px solid var(--borde); padding:18px 12px; }
   .lateral h4 { font-size:11px; letter-spacing:1.1px; color:#94a3b8; margin:16px 10px 8px; text-transform:uppercase; }
@@ -76,32 +77,65 @@
   .nav-op { display:block; width:100%; text-align:left; background:none; color:#334155; padding:10px 12px; margin-bottom:3px; font-weight:500; border-radius:10px; }
   .nav-op:hover { background:#f1f5f9; }
   .nav-op.activa { background:#e8f5ec; color:var(--v1); font-weight:700; }
-  .principal { padding:28px 32px; min-width:0; }
-  .encabezado-seccion { margin-bottom:16px; }
-  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:22px; box-shadow:0 1px 3px rgba(15,23,42,.04); margin-bottom:16px; }
-  .filtros { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }
+  .principal { padding:24px 28px; min-width:0; }
+  .toolbar { display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; background:#fff; border:1px solid var(--borde); border-radius:14px; padding:14px 16px; margin-bottom:18px; }
+  .toolbar > div { min-width:0; }
+  .segmentado { display:inline-flex; background:#f1f5f9; border-radius:10px; padding:3px; }
+  .segmentado button { background:none; color:#475569; padding:7px 14px; border-radius:8px; font-size:13px; }
+  .segmentado button.activa { background:#fff; color:var(--v1); box-shadow:0 1px 3px rgba(15,23,42,.12); }
+  .nav-fecha { display:flex; gap:6px; align-items:center; }
+  .nav-fecha input { width:auto; }
+  .nav-fecha button { padding:7px 12px; }
+  .etiqueta-rango { font-size:13.5px; font-weight:600; color:var(--v1); align-self:center; text-transform:capitalize; }
+  .encabezado-seccion { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .encabezado-seccion .subtitulo { margin:0; }
+  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.04); margin-bottom:16px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:14px 16px; border-left:4px solid var(--v3); }
+  .kpi small { display:block; color:var(--suave); font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  .kpi b { font-size:22px; color:var(--tinta); }
+  .kpi.rojo { border-left-color:#dc2626; }
+  .kpi.ambar { border-left-color:#d97706; }
+  .kpi.azul { border-left-color:#2563eb; }
+  .kpi.gris { border-left-color:#94a3b8; }
+  .filtros { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:14px; }
   .filtros > div { min-width:150px; }
-  .tabla-wrap { max-height:62vh; overflow:auto; border:1px solid var(--borde); border-radius:12px; }
+  .tabla-wrap { max-height:58vh; overflow:auto; border:1px solid var(--borde); border-radius:12px; }
   table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; background:#fff; }
-  th { position:sticky; top:0; background:#f8fafc; color:#475569; text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; padding:11px 12px; border-bottom:1px solid var(--borde); z-index:1; }
-  td { padding:9px 12px; border-bottom:1px solid #f1f5f9; }
+  th { position:sticky; top:0; background:#f8fafc; color:#475569; text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; padding:10px 12px; border-bottom:1px solid var(--borde); z-index:1; white-space:nowrap; }
+  td { padding:8px 12px; border-bottom:1px solid #f1f5f9; white-space:nowrap; }
+  td.num, th.num { text-align:right; }
   tbody tr:nth-child(even) td { background:#fcfdfc; }
   tbody tr:hover td { background:#f0f8f3; }
+  tfoot td { font-weight:700; background:#f8fafc; border-top:2px solid var(--borde); }
   .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700; background:#e2e8f0; color:#334155; }
   .badge.APROBADO { background:#dcfce7; color:#166534; }
   .badge.PENDIENTE { background:#fef3c7; color:#92400e; }
   .badge.VIGENTE { background:#e0e7ff; color:#3730a3; }
   .badge.ANULADO { background:#fee2e2; color:#991b1b; }
   .acciones { display:flex; gap:6px; }
-  .acciones button { padding:6px 10px; font-size:12.5px; }
+  .acciones button { padding:5px 10px; font-size:12.5px; }
   .pie { font-size:12px; color:var(--suave); margin:10px 0 0; }
-  .check { display:flex; align-items:center; gap:8px; font-weight:500; margin-top:26px; }
-  .check input { width:auto; }
-  .form-equipo { margin-top:18px; border-top:1px solid var(--borde); padding-top:18px; }
-  .form-equipo h3 { margin:0 0 12px; font-size:17px; }
-  .botones { display:flex; gap:10px; margin-top:14px; }
+  .botones { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
   .iframe-tareo { width:100%; height:calc(100vh - 64px); border:0; display:block; background:#fff; }
-  .sin-acceso { max-width:520px; margin:80px auto; text-align:center; }
+
+  /* ---------- Modal ---------- */
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .caja-modal { background:#fff; border-radius:18px; padding:26px; width:min(900px, 100%); max-height:92vh; overflow:auto; box-shadow:0 30px 70px rgba(15,23,42,.3); }
+  .caja-modal h3 { margin:0; font-size:19px; }
+  .cabecera-modal { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .grid-form { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px 14px; }
+  .grid-form .ancho { grid-column:1 / -1; }
+
+  /* ---------- Impresión ---------- */
+  @media print {
+    .barra, .lateral, .no-imprimir, .acciones, .toolbar, .botones { display:none !important; }
+    .layout { display:block; }
+    .principal { padding:0; }
+    body { background:#fff; }
+    .tabla-wrap { max-height:none; overflow:visible; border:0; }
+    .tarjeta { border:0; box-shadow:none; padding:0; }
+  }
 
   @media (max-width: 860px) {
     #pantallaLogin { grid-template-columns:1fr; }
@@ -176,9 +210,8 @@
       <h4>Partes</h4>
       <button class="nav-op" data-v="partes" onclick="setVista('partes')">Partes diarios</button>
       <h4>Reportes</h4>
-      <button class="nav-op" data-v="equipos" onclick="setVista('equipos')">Reporte de equipos</button>
+      <button class="nav-op" data-v="reporte" onclick="setVista('reporte')">Reporte de equipos</button>
       <button class="nav-op" data-v="combustible" onclick="setVista('combustible')">Combustible</button>
-      <button class="nav-op" data-v="horas" onclick="setVista('horas')">Horas máquina</button>
       <button class="nav-op" data-v="viajes" onclick="setVista('viajes')">Viajes</button>
       <h4>Catálogo</h4>
       <button class="nav-op" data-v="maestro" onclick="setVista('maestro')">Maestro de equipos</button>
@@ -186,14 +219,43 @@
 
     <main class="principal">
 
+      <!-- Barra de control compartida: proyecto y periodo -->
+      <div class="toolbar no-imprimir" id="toolbar">
+        <div style="min-width:230px;">
+          <label for="selProyecto">Proyecto</label>
+          <select id="selProyecto" onchange="cambiarProyecto()"></select>
+        </div>
+        <div>
+          <label>Periodo</label>
+          <div class="segmentado">
+            <button data-p="dia" onclick="setPeriodo('dia')">Día</button>
+            <button data-p="semana" onclick="setPeriodo('semana')">Semana</button>
+            <button data-p="mes" onclick="setPeriodo('mes')">Mes</button>
+          </div>
+        </div>
+        <div>
+          <label>Fecha</label>
+          <div class="nav-fecha">
+            <button class="btn-sec" onclick="moverPeriodo(-1)" title="Anterior">&lsaquo;</button>
+            <input type="date" id="inFecha" onchange="setFecha(this.value)">
+            <button class="btn-sec" onclick="moverPeriodo(1)" title="Siguiente">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="etiqueta-rango" id="etiquetaRango"></div>
+      </div>
+
       <!-- Partes diarios -->
       <div id="secPartes">
         <div class="encabezado-seccion">
-          <h2 class="titulo-pagina">Partes diarios</h2>
-          <p class="subtitulo">Revisa, aprueba o elimina los partes registrados.</p>
+          <div>
+            <h2 class="titulo-pagina">Partes diarios</h2>
+            <p class="subtitulo">Registra, corrige, aprueba o elimina los partes del periodo.</p>
+          </div>
+          <div class="no-imprimir"><button class="btn" onclick="nuevoParte()">+ Nuevo parte</button></div>
         </div>
+        <div class="kpis" id="kpisPartes"></div>
         <div class="tarjeta">
-          <div class="filtros">
+          <div class="filtros no-imprimir">
             <div><label>Estado</label>
               <select id="fEstado" onchange="cargarPartes()">
                 <option value="">Todos</option>
@@ -202,51 +264,47 @@
                 <option value="APROBADO">Aprobado</option>
                 <option value="ANULADO">Anulado</option>
               </select></div>
-            <div><label>Equipo</label><input id="fEquipo" placeholder="ej. CV-001" oninput="filtrarLocal()"></div>
-            <div><label>Desde</label><input id="fDesde" type="date" onchange="cargarPartes()"></div>
-            <div><label>Hasta</label><input id="fHasta" type="date" onchange="cargarPartes()"></div>
-            <div><button class="btn-sec" onclick="cargarPartes()">Actualizar</button></div>
+            <div><label>Equipo</label><input id="fEquipo" placeholder="ej. CV-001" oninput="filtrarPartes()"></div>
           </div>
-          <div id="msgAdmin" class="msg"></div>
+          <div id="msgPartes" class="msg"></div>
           <div class="tabla-wrap">
             <table>
               <thead><tr>
-                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
-                <th>Disponibilidad</th><th>Estado</th><th>Aprobado por</th><th>Acciones</th>
+                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proyecto</th><th>Equipo</th><th>Operador</th>
+                <th class="num">H. ini</th><th class="num">H. fin</th><th class="num">HM</th>
+                <th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
               </tr></thead>
-              <tbody id="cuerpoAdmin"></tbody>
+              <tbody id="cuerpoPartes"></tbody>
             </table>
           </div>
-          <p class="pie">Mostrando <span id="conteoAdmin">0</span> partes.</p>
+          <p class="pie"><span id="conteoPartes">0</span> partes en el periodo.</p>
         </div>
       </div>
 
       <!-- Reportes -->
-      <div id="secReportes" class="oculto">
+      <div id="secReporte" class="oculto">
         <div class="encabezado-seccion">
-          <h2 class="titulo-pagina" id="tituloReporte"></h2>
-          <p class="subtitulo">No incluye partes anulados. Camionetas, minibuses y cisternas no suman horas máquina.</p>
-        </div>
-        <div class="tarjeta">
-          <div class="filtros">
-            <div><label>Desde</label><input id="oDesde" type="date"></div>
-            <div><label>Hasta</label><input id="oHasta" type="date"></div>
-            <div><label>Grupo de equipo</label><select id="oGrupo" onchange="renderOper()"><option value="">Todos</option></select></div>
-            <div><button class="btn" onclick="cargarOperaciones()">Generar</button></div>
-            <div><button class="btn-sec" onclick="exportarCSV()">Exportar CSV</button></div>
+          <div>
+            <h2 class="titulo-pagina" id="tituloReporte"></h2>
+            <p class="subtitulo" id="subtituloReporte"></p>
           </div>
-          <div id="msgOper" class="msg"></div>
-          <div class="tabla-wrap">
-            <table><thead id="cabOper"></thead><tbody id="cuerpoOper"></tbody></table>
+          <div class="botones no-imprimir" style="margin:0;">
+            <button class="btn-sec" onclick="exportarCSV()">Exportar CSV</button>
+            <button class="btn" onclick="window.print()">Imprimir / PDF</button>
           </div>
         </div>
+        <div id="kpisReporte" class="kpis"></div>
+        <div id="contenidoReporte"></div>
+        <div id="msgReporte" class="msg"></div>
       </div>
 
       <!-- Maestro de equipos -->
       <div id="secMaestro" class="oculto">
         <div class="encabezado-seccion">
-          <h2 class="titulo-pagina">Maestro de equipos</h2>
-          <p class="subtitulo">Alta, edición y desactivación de equipos.</p>
+          <div>
+            <h2 class="titulo-pagina">Maestro de equipos</h2>
+            <p class="subtitulo">Alta, edición y desactivación de equipos.</p>
+          </div>
         </div>
         <div class="tarjeta">
           <div class="filtros">
@@ -260,9 +318,9 @@
               <tbody id="cuerpoMaestro"></tbody>
             </table>
           </div>
-          <div id="formEquipo" class="oculto form-equipo">
-            <h3 id="tituloForm"></h3>
-            <div class="filtros">
+          <div id="formEquipo" class="oculto" style="margin-top:18px;border-top:1px solid var(--borde);padding-top:18px;">
+            <h3 id="tituloForm" style="margin:0 0 12px;font-size:17px;"></h3>
+            <div class="grid-form">
               <div><label>Código</label><input id="fCodigo"></div>
               <div><label>Nombre</label><input id="fNombre"></div>
               <div><label>Grupo</label><select id="fGrupo"></select></div>
@@ -272,8 +330,8 @@
               <div><label>Año</label><input id="fAnio" type="number"></div>
               <div><label>Proveedor</label><select id="fProveedor"><option value="">(ninguno / propio)</option><option>ECOSE</option><option>ECOPASEM</option><option>TERCEROS</option></select></div>
               <div><label>Razón social</label><input id="fRazon"></div>
-              <div><label class="check"><input type="checkbox" id="fEnOper"> En operación</label></div>
-              <div><label class="check"><input type="checkbox" id="fActivo"> Activo</label></div>
+              <div><label style="display:flex;gap:8px;align-items:center;margin-top:24px;"><input type="checkbox" id="fEnOper" style="width:auto;"> En operación</label></div>
+              <div><label style="display:flex;gap:8px;align-items:center;margin-top:24px;"><input type="checkbox" id="fActivo" style="width:auto;"> Activo</label></div>
             </div>
             <div class="botones"><button class="btn" onclick="guardarEquipo()">Guardar</button><button class="btn-sec" onclick="cerrarForm()">Cancelar</button></div>
           </div>
@@ -283,6 +341,46 @@
     </main>
   </div>
 </section>
+
+<!-- ============ MODAL: NUEVO / EDITAR PARTE ============ -->
+<div id="modalParte" class="modal oculto">
+  <div class="caja-modal">
+    <div class="cabecera-modal">
+      <h3 id="tituloModal">Nuevo parte</h3>
+      <button class="btn-sec" onclick="cerrarModal()">Cerrar</button>
+    </div>
+    <div class="grid-form">
+      <div><label>Fecha</label><input id="pFecha" type="date"></div>
+      <div><label>Turno</label><select id="pTurno"><option value="DIA">Día</option><option value="NOCHE">Noche</option></select></div>
+      <div><label>N° de reporte</label><input id="pNr" type="number" min="0"></div>
+      <div><label>Proyecto</label><select id="pProyecto"></select></div>
+      <div><label>Equipo</label><select id="pEquipo"></select></div>
+      <div class="ancho"><label>Operador</label><select id="pOperador"></select></div>
+      <div><label>H. inicial</label><input id="pHini" type="number" step="0.1"></div>
+      <div><label>H. final</label><input id="pHfin" type="number" step="0.1"></div>
+      <div><label>Combustible (gal)</label><input id="pComb" type="number" step="0.1" min="0"></div>
+      <div><label>Viajes &gt; 1 km</label><input id="pV1" type="number" min="0"></div>
+      <div><label>Viajes &lt; 0.5 km</label><input id="pV05" type="number" min="0"></div>
+      <div class="ancho"><label>Disponibilidad</label>
+        <select id="pDisp">
+          <option value="TOTALMENTE_OPERATIVO">Totalmente operativo</option>
+          <option value="OPERATIVO_FALLAS_MENORES">Operativo con fallas menores</option>
+          <option value="MANTENIMIENTO_FUERA_SERVICIO">En mantenimiento / fuera de servicio</option>
+          <option value="STAND_BY">Stand by</option>
+        </select></div>
+      <div><label>N° de fallas</label><input id="pFallas" type="number" min="0"></div>
+      <div><label>Minutos de parada</label><input id="pParada" type="number" min="0"></div>
+      <div><label>N° de partida</label><input id="pPartida" type="number" min="0"></div>
+      <div class="ancho"><label>Trabajo / observación</label><input id="pObs"></div>
+      <div class="ancho"><label>Comentario del supervisor</label><input id="pComent"></div>
+    </div>
+    <div id="msgModal" class="msg"></div>
+    <div class="botones">
+      <button class="btn" onclick="guardarParte()">Guardar parte</button>
+      <button class="btn-sec" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============ PROVEEDOR (solo lectura) ============ -->
 <section id="pantallaProveedor" class="oculto">
@@ -299,8 +397,8 @@
       <div class="tabla-wrap">
         <table>
           <thead><tr>
-            <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th>H. ini</th><th>H. fin</th>
-            <th>HM</th><th>Disponibilidad</th><th>Estado</th>
+            <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Equipo</th><th class="num">H. ini</th><th class="num">H. fin</th>
+            <th class="num">HM</th><th>Disponibilidad</th><th>Estado</th>
           </tr></thead>
           <tbody id="cuerpoProv"></tbody>
         </table>
@@ -315,10 +413,16 @@ const SUPABASE_URL = 'https://ajiefxzravruwmqxdklk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_0g1SXMWbT8FfpB8WTps3Cg_yFk2TmLe';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Tareo: la página existente se muestra dentro de Administración (mismo sitio, misma sesión)
 const URL_TAREO = 'https://eulerab-jpg.github.io/rrhh-cccp/';
 // Estos grupos no suman en horas máquina (igual que el reporte de WhatsApp)
 const GRUPOS_SIN_HM = ['CAMIONETA', 'MINIBUS', 'CISTERNA DE AGUA', 'CISTERNA DE COMBUSTIBLE'];
+const DISPONIBILIDADES = {
+  TOTALMENTE_OPERATIVO: 'Operativo',
+  OPERATIVO_FALLAS_MENORES: 'Con fallas menores',
+  MANTENIMIENTO_FUERA_SERVICIO: 'Mantenimiento',
+  STAND_BY: 'Stand by'
+};
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 const ICONOS = {
   personas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -327,23 +431,35 @@ const ICONOS = {
 };
 
 let usuario = null;
-let partesCache = [];
-let operDatos = { partes: [], equipos: [] };
+let tareoCargado = false;
 let vistaOper = 'partes';
 let filasExport = [];
-let tareoCargado = false;
-const grupoPorEquipo = {};
+let partesCache = [];
+let idEditando = null;
+let filasReporte = [];
+const catalogos = { proyectos: [], proyectoMap: {}, equipos: [], equipoMap: {}, personal: [], personalMap: {} };
+const periodo = { tipo: 'mes', fecha: aTexto(new Date()) };
+
+// ---------- Utilidades ----------
+function escapar(t) {
+  return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function mensaje(id, texto, tipo) { const el = document.getElementById(id); el.textContent = texto; el.className = 'msg ' + (tipo || ''); }
+function badge(estado) { return '<span class="badge ' + escapar(estado) + '">' + escapar(estado) + '</span>'; }
+function n1(v) { return v == null || v === '' ? '' : Number(v).toFixed(1); }
+function hmDe(p) { return p.hm != null ? Number(p.hm) : (Number(p.h_final) - Number(p.h_inicial)); }
+function aFecha(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function aTexto(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fechaCorta(s) { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
 
 function modulosDe(rol, proveedor) {
   if (rol === 'RESIDENTE' || rol === 'ADMIN') {
     return [
       { id: 'admin', nombre: 'Administración', icono: ICONOS.personas, desc: 'Personal y tareo de la unidad.' },
-      { id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, horas máquina, viajes y maestro de equipos.' }
+      { id: 'operaciones', nombre: 'Operaciones', icono: ICONOS.grafico, desc: 'Partes diarios, reportes de equipos, combustible, viajes y maestro de equipos.' }
     ];
   }
-  if (rol === 'CONSULTA') {
-    return [{ id: 'proveedor', nombre: 'Partes de ' + proveedor, icono: ICONOS.documento, desc: 'Consulta de los partes diarios de tus equipos.' }];
-  }
+  if (rol === 'CONSULTA') return [{ id: 'proveedor', nombre: 'Partes de ' + proveedor, icono: ICONOS.documento, desc: 'Consulta de los partes diarios de tus equipos.' }];
   return [];
 }
 
@@ -351,18 +467,6 @@ function mostrar(id) {
   ['pantallaLogin', 'pantallaMenu', 'pantallaSinAcceso', 'pantallaAdmin', 'pantallaOperaciones', 'pantallaProveedor']
     .forEach(s => document.getElementById(s).classList.toggle('oculto', s !== id));
 }
-
-function mensaje(id, texto, tipo) {
-  const el = document.getElementById(id);
-  el.textContent = texto;
-  el.className = 'msg ' + (tipo || '');
-}
-
-function escapar(t) {
-  return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-function etiqueta(estado) { return '<span class="badge ' + escapar(estado) + '">' + escapar(estado) + '</span>'; }
-function fmtHora(h) { return h == null ? '' : Number(h).toFixed(1); }
 
 // ---------- Ingreso ----------
 async function ingresar() {
@@ -387,8 +491,7 @@ async function entrar() {
   usuario = data;
   const nombre = data.nombre || data.email;
   document.getElementById('nombreUsuario').textContent = nombre;
-  const rolTxt = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
-  document.getElementById('rolUsuario').textContent = rolTxt;
+  document.getElementById('rolUsuario').textContent = data.rol === 'RESIDENTE' ? 'Residente' : data.rol === 'ADMIN' ? 'Administración' : data.rol === 'CONSULTA' ? 'Proveedor · ' + (data.proveedor || '') : data.rol;
   document.getElementById('avatar').textContent = nombre.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
   const mods = modulosDe(data.rol, data.proveedor);
   if (mods.length === 0) { mostrar('pantallaSinAcceso'); return; }
@@ -400,8 +503,7 @@ function mostrarMenu(mods) {
   document.getElementById('tituloBarra').textContent = 'Sistema de Gestión';
   document.getElementById('btnVolver').classList.add('oculto');
   document.getElementById('bienvenida').textContent = 'Bienvenido' + (usuario.nombre ? ', ' + usuario.nombre.split(' ')[0] : '');
-  const cont = document.getElementById('listaModulos');
-  cont.innerHTML = mods.map(m => `
+  document.getElementById('listaModulos').innerHTML = mods.map(m => `
     <div class="modulo" onclick="abrirModulo('${m.id}')">
       <div class="icono">${m.icono}</div>
       <h3>${escapar(m.nombre)}</h3>
@@ -421,7 +523,7 @@ function abrirModulo(id) {
     if (!tareoCargado) { document.getElementById('iframeTareo').src = URL_TAREO; tareoCargado = true; }
   } else if (id === 'operaciones') {
     mostrar('pantallaOperaciones');
-    setVista(vistaOper);
+    cargarCatalogos().then(() => setVista(vistaOper));
   } else if (id === 'proveedor') {
     mostrar('pantallaProveedor');
     cargarPartesProveedor();
@@ -433,75 +535,7 @@ function volverMenu() {
   if (mods.length > 1) mostrarMenu(mods); else abrirModulo(mods[0].id);
 }
 
-// ---------- Operaciones: navegación ----------
-const TITULOS_REPORTE = {
-  equipos: 'Reporte de equipos',
-  combustible: 'Combustible',
-  horas: 'Horas máquina',
-  viajes: 'Viajes (> 1 km y < 0.5 km)'
-};
-
-function setVista(v) {
-  vistaOper = v;
-  document.querySelectorAll('.nav-op').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
-  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : 'secReportes';
-  ['secPartes', 'secReportes', 'secMaestro'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
-  if (v === 'partes') { cargarPartes(); return; }
-  if (v === 'maestro') { cargarMaestro(); return; }
-  document.getElementById('tituloReporte').textContent = TITULOS_REPORTE[v];
-  if (operDatos.partes.length) renderOper(); else cargarOperaciones();
-}
-
-// ---------- Partes diarios ----------
-async function cargarPartes() {
-  mensaje('msgAdmin', 'Cargando...');
-  let q = sb.from('partes_diarios').select('*').order('fecha', { ascending: false }).order('n_reporte', { ascending: false }).limit(1000);
-  const est = document.getElementById('fEstado').value;
-  const d = document.getElementById('fDesde').value, h = document.getElementById('fHasta').value;
-  if (est) q = q.eq('estado', est);
-  if (d) q = q.gte('fecha', d);
-  if (h) q = q.lte('fecha', h);
-  const { data, error } = await q;
-  if (error) { mensaje('msgAdmin', 'Error: ' + error.message, 'error'); return; }
-  partesCache = data || [];
-  mensaje('msgAdmin', '');
-  filtrarLocal();
-}
-
-function filtrarLocal() {
-  const eq = document.getElementById('fEquipo').value.trim().toUpperCase();
-  const lista = partesCache.filter(p => !eq || (p.equipo_codigo || '').toUpperCase().includes(eq));
-  document.getElementById('conteoAdmin').textContent = lista.length;
-  document.getElementById('cuerpoAdmin').innerHTML = lista.map(p => `
-    <tr>
-      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
-      <td><b>${escapar(p.equipo_codigo)}</b></td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
-      <td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td><td>${escapar(p.aprobado_por || '')}</td>
-      <td><div class="acciones">
-        ${p.estado !== 'APROBADO' ? `<button class="btn-sec" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
-        <button class="btn-peligro" onclick="eliminar(${p.id})">Eliminar</button>
-      </div></td>
-    </tr>`).join('');
-}
-
-async function aprobar(id) {
-  const { error } = await sb.from('partes_diarios')
-    .update({ estado: 'APROBADO', aprobado_por: usuario.email, aprobado_en: new Date().toISOString() })
-    .eq('id', id);
-  if (error) { mensaje('msgAdmin', 'No se pudo aprobar: ' + error.message, 'error'); return; }
-  mensaje('msgAdmin', 'Parte aprobado.', 'ok');
-  cargarPartes();
-}
-
-async function eliminar(id) {
-  if (!confirm('¿Eliminar este parte? No se puede deshacer.')) return;
-  const { error } = await sb.from('partes_diarios').delete().eq('id', id);
-  if (error) { mensaje('msgAdmin', 'No se pudo eliminar: ' + error.message, 'error'); return; }
-  mensaje('msgAdmin', 'Parte eliminado.', 'ok');
-  cargarPartes();
-}
-
-// ---------- Reportes (Operaciones) ----------
+// ---------- Catálogos ----------
 // Lee todas las filas en bloques de 1000 (Supabase limita cada consulta)
 async function fetchTodo(tabla, columnas, aplicar) {
   let out = [], desde = 0; const paso = 1000;
@@ -515,58 +549,346 @@ async function fetchTodo(tabla, columnas, aplicar) {
   return out;
 }
 
-async function cargarOperaciones() {
-  mensaje('msgOper', 'Cargando...');
-  try {
-    const d = document.getElementById('oDesde').value, h = document.getElementById('oHasta').value;
-    const partes = await fetchTodo('partes_diarios',
-      'id,fecha,turno,equipo_codigo,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km,viajes_menor_05km,estado',
-      q => { q = q.neq('estado', 'ANULADO').order('id'); if (d) q = q.gte('fecha', d); if (h) q = q.lte('fecha', h); return q; });
-    const equipos = await fetchTodo('equipos', 'codigo,grupo,proveedor', q => q.order('codigo'));
-    operDatos = { partes, equipos };
-    equipos.forEach(e => grupoPorEquipo[e.codigo] = e);
-    const grupos = [...new Set(equipos.map(e => e.grupo).filter(Boolean))].sort();
-    const sel = document.getElementById('oGrupo'), previo = sel.value;
-    sel.innerHTML = '<option value="">Todos</option>' + grupos.map(g => `<option value="${escapar(g)}">${escapar(g)}</option>`).join('');
-    sel.value = previo;
-    mensaje('msgOper', partes.length + ' partes en el periodo.', 'ok');
-    renderOper();
-  } catch (e) { mensaje('msgOper', 'Error: ' + e.message, 'error'); }
+async function cargarCatalogos() {
+  const proyectos = await fetchTodo('proyectos', 'id,codigo,nombre,estado,es_principal,anio', q => q.order('id'));
+  catalogos.proyectoMap = {};
+  proyectos.forEach(p => catalogos.proyectoMap[p.id] = p);
+  catalogos.proyectos = proyectos.filter(p => p.estado === 'ACTIVO');
+  const selP = document.getElementById('selProyecto'), previo = selP.value;
+  const principal = catalogos.proyectos.find(p => p.es_principal);
+  selP.innerHTML = '<option value="">Todos los proyectos</option>' +
+    catalogos.proyectos.map(p => `<option value="${p.id}">${escapar(p.nombre)}</option>`).join('');
+  selP.value = previo !== '' && previo != null ? previo : (principal ? String(principal.id) : '');
+
+  catalogos.equipos = await fetchTodo('equipos', 'codigo,nombre,grupo,proveedor,activo,en_operacion,marca,modelo,anio,serie,razon_social', q => q.order('codigo'));
+  catalogos.equipoMap = {};
+  catalogos.equipos.forEach(e => catalogos.equipoMap[e.codigo] = e);
+
+  catalogos.personal = await fetchTodo('personal', 'id,apellidos_nombres', q => q.order('apellidos_nombres'));
+  catalogos.personalMap = {};
+  catalogos.personal.forEach(p => catalogos.personalMap[p.id] = p.apellidos_nombres);
 }
 
-function renderOper() {
-  const grupo = document.getElementById('oGrupo').value;
-  const partes = operDatos.partes.filter(p => !grupo || (grupoPorEquipo[p.equipo_codigo] || {}).grupo === grupo);
-  const hmDe = p => p.hm != null ? Number(p.hm) : (Number(p.h_final) - Number(p.h_inicial));
-  const agrupa = {};
-  partes.forEach(p => {
-    const k = p.equipo_codigo;
-    if (!agrupa[k]) agrupa[k] = { equipo: k, grupo: (grupoPorEquipo[k] || {}).grupo || '', proveedor: (grupoPorEquipo[k] || {}).proveedor || '', partes: 0, dias: new Set(), hm: 0, gal: 0, v1: 0, v05: 0 };
-    const a = agrupa[k];
-    a.partes++; a.dias.add(p.fecha);
-    if (!GRUPOS_SIN_HM.includes(a.grupo)) a.hm += hmDe(p);
-    a.gal += Number(p.combustible_gal || 0);
-    a.v1 += Number(p.viajes_mayor_1km || 0); a.v05 += Number(p.viajes_menor_05km || 0);
-  });
-  const filas = Object.values(agrupa).sort((x, y) => x.equipo.localeCompare(y.equipo));
-  const f1 = n => Number(n).toFixed(1);
-  let cab, rows;
-  if (vistaOper === 'equipos') {
-    cab = ['Equipo', 'Grupo', 'Proveedor', 'Partes', 'HM', 'Combustible (gal)', 'Viajes >1 km', 'Viajes <0.5 km'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.proveedor, a.partes, f1(a.hm), f1(a.gal), a.v1, a.v05]);
-  } else if (vistaOper === 'combustible') {
-    cab = ['Equipo', 'Grupo', 'Combustible (gal)', 'HM', 'Gal / HM'];
-    rows = filas.map(a => [a.equipo, a.grupo, f1(a.gal), f1(a.hm), a.hm > 0 ? (a.gal / a.hm).toFixed(2) : '-']);
-  } else if (vistaOper === 'horas') {
-    cab = ['Equipo', 'Grupo', 'Días con parte', 'HM total', 'HM promedio por parte'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.dias.size, f1(a.hm), a.partes ? (a.hm / a.partes).toFixed(2) : '-']);
-  } else {
-    cab = ['Equipo', 'Grupo', 'Viajes >1 km', 'Viajes <0.5 km', 'Total viajes'];
-    rows = filas.map(a => [a.equipo, a.grupo, a.v1, a.v05, a.v1 + a.v05]);
+function nombreProyecto(id) { const p = catalogos.proyectoMap[id]; return p ? p.nombre : ''; }
+function codigoProyecto(id) { const p = catalogos.proyectoMap[id]; return p ? p.codigo : ''; }
+
+// ---------- Periodo y proyecto ----------
+function rangoPeriodo() {
+  const a = aFecha(periodo.fecha);
+  if (periodo.tipo === 'dia') return [periodo.fecha, periodo.fecha];
+  if (periodo.tipo === 'semana') {
+    const dow = (a.getDay() + 6) % 7;
+    const ini = new Date(a); ini.setDate(a.getDate() - dow);
+    const fin = new Date(ini); fin.setDate(ini.getDate() + 6);
+    return [aTexto(ini), aTexto(fin)];
   }
-  filasExport = [cab, ...rows];
-  document.getElementById('cabOper').innerHTML = '<tr>' + cab.map(c => `<th>${escapar(c)}</th>`).join('') + '</tr>';
-  document.getElementById('cuerpoOper').innerHTML = rows.map(r => '<tr>' + r.map(c => `<td>${escapar(c)}</td>`).join('') + '</tr>').join('');
+  return [aTexto(new Date(a.getFullYear(), a.getMonth(), 1)), aTexto(new Date(a.getFullYear(), a.getMonth() + 1, 0))];
+}
+
+function etiquetaRango() {
+  const [i, f] = rangoPeriodo();
+  const di = aFecha(i), df = aFecha(f);
+  if (periodo.tipo === 'dia') return di.toLocaleDateString('es-PE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  if (periodo.tipo === 'semana') return 'Del ' + di.getDate() + ' al ' + df.getDate() + ' de ' + MESES[df.getMonth()] + ' de ' + df.getFullYear();
+  return MESES[di.getMonth()] + ' ' + di.getFullYear();
+}
+
+function sincronizarToolbar() {
+  document.querySelectorAll('.segmentado button').forEach(b => b.classList.toggle('activa', b.dataset.p === periodo.tipo));
+  document.getElementById('inFecha').value = periodo.fecha;
+  document.getElementById('etiquetaRango').textContent = etiquetaRango();
+}
+
+function setPeriodo(tipo) { periodo.tipo = tipo; sincronizarToolbar(); refrescarActual(); }
+function setFecha(v) { if (v) { periodo.fecha = v; sincronizarToolbar(); refrescarActual(); } }
+function moverPeriodo(signo) {
+  const a = aFecha(periodo.fecha);
+  if (periodo.tipo === 'dia') a.setDate(a.getDate() + signo);
+  else if (periodo.tipo === 'semana') a.setDate(a.getDate() + 7 * signo);
+  else { a.setDate(1); a.setMonth(a.getMonth() + signo); }
+  periodo.fecha = aTexto(a);
+  sincronizarToolbar(); refrescarActual();
+}
+function cambiarProyecto() { refrescarActual(); }
+
+function filtroProyecto() { const v = document.getElementById('selProyecto').value; return v === '' ? null : Number(v); }
+
+function refrescarActual() {
+  if (vistaOper === 'partes') cargarPartes();
+  else if (vistaOper !== 'maestro') cargarReporte();
+}
+
+// ---------- Navegación de Operaciones ----------
+function setVista(v) {
+  vistaOper = v;
+  document.querySelectorAll('.nav-op').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
+  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : 'secReporte';
+  ['secPartes', 'secReporte', 'secMaestro'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
+  document.getElementById('toolbar').classList.toggle('oculto', v === 'maestro');
+  if (v === 'maestro') { cargarMaestro(); return; }
+  sincronizarToolbar();
+  refrescarActual();
+}
+
+// ---------- Partes diarios ----------
+async function cargarPartes() {
+  mensaje('msgPartes', 'Cargando...');
+  try {
+    const [ini, fin] = rangoPeriodo();
+    const proy = filtroProyecto(), est = document.getElementById('fEstado').value;
+    partesCache = await fetchTodo('partes_diarios', '*',
+      q => { q = q.gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).order('n_reporte', { ascending: false }).order('id');
+        if (proy !== null) q = q.eq('proyecto_id', proy);
+        if (est) q = q.eq('estado', est);
+        return q; });
+    mensaje('msgPartes', '');
+    renderKpisPartes();
+    filtrarPartes();
+  } catch (e) { mensaje('msgPartes', 'Error: ' + e.message, 'error'); }
+}
+
+function renderKpisPartes() {
+  const aprobados = partesCache.filter(p => p.estado === 'APROBADO').length;
+  const pendientes = partesCache.filter(p => p.estado === 'PENDIENTE' || p.estado === 'VIGENTE').length;
+  const hm = partesCache.filter(p => p.estado !== 'ANULADO' && !GRUPOS_SIN_HM.includes((catalogos.equipoMap[p.equipo_codigo] || {}).grupo))
+    .reduce((s, p) => s + hmDe(p), 0);
+  document.getElementById('kpisPartes').innerHTML = `
+    <div class="kpi"><small>Partes</small><b>${partesCache.length}</b></div>
+    <div class="kpi"><small>Aprobados</small><b>${aprobados}</b></div>
+    <div class="kpi ambar"><small>Por revisar</small><b>${pendientes}</b></div>
+    <div class="kpi azul"><small>Horas máquina</small><b>${hm.toFixed(1)}</b></div>`;
+}
+
+function filtrarPartes() {
+  const eq = document.getElementById('fEquipo').value.trim().toUpperCase();
+  const lista = partesCache.filter(p => !eq || (p.equipo_codigo || '').toUpperCase().includes(eq));
+  document.getElementById('conteoPartes').textContent = lista.length;
+  document.getElementById('cuerpoPartes').innerHTML = lista.map(p => `
+    <tr>
+      <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+      <td>${escapar(codigoProyecto(p.proyecto_id))}</td><td><b>${escapar(p.equipo_codigo)}</b></td>
+      <td>${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
+      <td class="num">${n1(p.h_inicial)}</td><td class="num">${n1(p.h_final)}</td><td class="num">${n1(hmDe(p))}</td>
+      <td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
+      <td class="no-imprimir"><div class="acciones">
+        <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
+        ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
+        <button class="btn-peligro" onclick="eliminar(${p.id})">Eliminar</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+async function aprobar(id) {
+  const { error } = await sb.from('partes_diarios')
+    .update({ estado: 'APROBADO', aprobado_por: usuario.email, aprobado_en: new Date().toISOString() }).eq('id', id);
+  if (error) { mensaje('msgPartes', 'No se pudo aprobar: ' + error.message, 'error'); return; }
+  mensaje('msgPartes', 'Parte aprobado.', 'ok');
+  cargarPartes();
+}
+
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este parte? No se puede deshacer.')) return;
+  const { error } = await sb.from('partes_diarios').delete().eq('id', id);
+  if (error) { mensaje('msgPartes', 'No se pudo eliminar: ' + error.message, 'error'); return; }
+  mensaje('msgPartes', 'Parte eliminado.', 'ok');
+  cargarPartes();
+}
+
+// ---------- Modal de parte (crear / editar) ----------
+function llenarSelects(proyectoActual, equipoActual, operadorActual) {
+  document.getElementById('pProyecto').innerHTML = catalogos.proyectos
+    .map(p => `<option value="${p.id}">${escapar(p.nombre)}</option>`).join('');
+  document.getElementById('pEquipo').innerHTML = catalogos.equipos
+    .filter(e => e.activo || e.codigo === equipoActual)
+    .map(e => `<option value="${escapar(e.codigo)}">${escapar(e.codigo)} - ${escapar(e.nombre)}</option>`).join('');
+  document.getElementById('pOperador').innerHTML = '<option value="">(seleccionar)</option>' + catalogos.personal
+    .map(p => `<option value="${p.id}">${escapar(p.apellidos_nombres)}</option>`).join('');
+  if (proyectoActual != null) document.getElementById('pProyecto').value = String(proyectoActual);
+  if (equipoActual) document.getElementById('pEquipo').value = equipoActual;
+  if (operadorActual != null) document.getElementById('pOperador').value = String(operadorActual);
+}
+
+function nuevoParte() {
+  idEditando = null;
+  document.getElementById('tituloModal').textContent = 'Nuevo parte';
+  llenarSelects(filtroProyecto() ?? (catalogos.proyectos.find(p => p.es_principal) || {}).id, null, null);
+  const campos = { pFecha: periodo.fecha, pTurno: 'DIA', pNr: '', pHini: '', pHfin: '', pComb: '', pV1: '', pV05: '',
+    pDisp: 'TOTALMENTE_OPERATIVO', pFallas: '0', pParada: '0', pPartida: '', pObs: '', pComent: '' };
+  Object.entries(campos).forEach(([id, v]) => document.getElementById(id).value = v);
+  mensaje('msgModal', '');
+  document.getElementById('modalParte').classList.remove('oculto');
+}
+
+function editarParte(id) {
+  const p = partesCache.find(x => x.id === id);
+  if (!p) return;
+  idEditando = id;
+  document.getElementById('tituloModal').textContent = 'Editar parte N° ' + p.n_reporte + ' · ' + p.equipo_codigo;
+  llenarSelects(p.proyecto_id, p.equipo_codigo, p.operador_id);
+  const campos = { pFecha: p.fecha, pTurno: p.turno, pNr: p.n_reporte, pHini: p.h_inicial, pHfin: p.h_final,
+    pComb: p.combustible_gal, pV1: p.viajes_mayor_1km, pV05: p.viajes_menor_05km, pDisp: p.disponibilidad,
+    pFallas: p.n_fallas, pParada: p.min_parada, pPartida: p.partida_numero, pObs: p.observacion, pComent: p.comentario_supervisor };
+  Object.entries(campos).forEach(([k, v]) => document.getElementById(k).value = v ?? '');
+  mensaje('msgModal', '');
+  document.getElementById('modalParte').classList.remove('oculto');
+}
+
+function cerrarModal() { document.getElementById('modalParte').classList.add('oculto'); }
+
+async function guardarParte() {
+  const v = id => document.getElementById(id).value.trim();
+  const num = id => v(id) === '' ? null : Number(v(id));
+  const reg = {
+    fecha: v('pFecha'), turno: v('pTurno'), n_reporte: num('pNr'),
+    proyecto_id: num('pProyecto'), equipo_codigo: v('pEquipo'), operador_id: num('pOperador'),
+    h_inicial: num('pHini'), h_final: num('pHfin'), combustible_gal: num('pComb') ?? 0,
+    viajes_mayor_1km: num('pV1'), viajes_menor_05km: num('pV05'),
+    disponibilidad: v('pDisp'), n_fallas: num('pFallas') ?? 0, min_parada: num('pParada') ?? 0,
+    partida_numero: num('pPartida'), observacion: v('pObs') || null, comentario_supervisor: v('pComent') || null
+  };
+  if (!reg.fecha || reg.n_reporte == null || !reg.proyecto_id || !reg.equipo_codigo || !reg.operador_id || reg.h_inicial == null || reg.h_final == null) {
+    mensaje('msgModal', 'Completa fecha, N° de reporte, proyecto, equipo, operador y horas.', 'error'); return;
+  }
+  const { error } = idEditando
+    ? await sb.from('partes_diarios').update(reg).eq('id', idEditando)
+    : await sb.from('partes_diarios').insert({ ...reg, estado: 'PENDIENTE', registrado_por: usuario.email });
+  if (error) { mensaje('msgModal', 'No se pudo guardar: ' + error.message, 'error'); return; }
+  cerrarModal();
+  mensaje('msgPartes', idEditando ? 'Parte actualizado.' : 'Parte registrado. Queda pendiente de aprobación.', 'ok');
+  cargarPartes();
+}
+
+// ---------- Reportes ----------
+async function cargarReporte() {
+  mensaje('msgReporte', 'Cargando...');
+  try {
+    const [ini, fin] = rangoPeriodo();
+    const proy = filtroProyecto();
+    filasReporte = await fetchTodo('partes_diarios',
+      'id,fecha,n_reporte,turno,proyecto_id,equipo_codigo,operador_id,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km,viajes_menor_05km,disponibilidad,partida_numero,observacion',
+      q => { q = q.eq('estado', 'APROBADO').gte('fecha', ini).lte('fecha', fin).order('fecha').order('id');
+        if (proy !== null) q = q.eq('proyecto_id', proy);
+        return q; });
+    mensaje('msgReporte', filasReporte.length + ' partes aprobados en el periodo.', 'ok');
+    renderReporte();
+  } catch (e) { mensaje('msgReporte', 'Error: ' + e.message, 'error'); }
+}
+
+function grupoDe(codigo) { return (catalogos.equipoMap[codigo] || {}).grupo || ''; }
+function esDeHM(codigo) { return GRUPOS_SIN_HM.includes(grupoDe(codigo)); }
+
+function renderReporte() {
+  const kpis = document.getElementById('kpisReporte');
+  const cont = document.getElementById('contenidoReporte');
+  const titulos = {
+    reporte: ['Reporte de equipos', 'Resumen del periodo con partes aprobados. El estado de cada unidad es el de su último parte del periodo.'],
+    combustible: ['Combustible', 'Consumo de combustible por unidad, con partes aprobados.'],
+    viajes: ['Viajes', 'Viajes por unidad, con partes aprobados.']
+  };
+  document.getElementById('tituloReporte').textContent = titulos[vistaOper][0];
+  document.getElementById('subtituloReporte').textContent = titulos[vistaOper][1] + ' Periodo: ' + etiquetaRango() + '.';
+
+  // Estado por unidad: último parte aprobado del periodo
+  const ultimo = {};
+  filasReporte.forEach(p => { ultimo[p.equipo_codigo] = p; });
+  const unidades = Object.values(ultimo);
+  const cuenta = d => unidades.filter(p => p.disponibilidad === d).length;
+  const combTotal = filasReporte.reduce((s, p) => s + Number(p.combustible_gal || 0), 0);
+  const hmTotal = filasReporte.filter(p => !esDeHM(p.equipo_codigo)).reduce((s, p) => s + hmDe(p), 0);
+
+  if (vistaOper === 'reporte') {
+    kpis.classList.remove('oculto');
+    kpis.innerHTML = `
+      <div class="kpi"><small>Unidades reportadas</small><b>${unidades.length}</b></div>
+      <div class="kpi"><small>Operativas</small><b>${cuenta('TOTALMENTE_OPERATIVO')}</b></div>
+      <div class="kpi ambar"><small>Con fallas menores</small><b>${cuenta('OPERATIVO_FALLAS_MENORES')}</b></div>
+      <div class="kpi rojo"><small>En mantenimiento</small><b>${cuenta('MANTENIMIENTO_FUERA_SERVICIO')}</b></div>
+      <div class="kpi gris"><small>Stand by</small><b>${cuenta('STAND_BY')}</b></div>
+      <div class="kpi azul"><small>Horas máquina</small><b>${hmTotal.toFixed(1)}</b></div>
+      <div class="kpi azul"><small>Combustible (gal)</small><b>${combTotal.toFixed(1)}</b></div>`;
+
+    // Resumen por grupo
+    const grupos = {};
+    unidades.forEach(p => {
+      const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+      grupos[g] = grupos[g] || { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 };
+      const x = grupos[g]; x.u++;
+      if (p.disponibilidad === 'TOTALMENTE_OPERATIVO') x.op++;
+      if (p.disponibilidad === 'OPERATIVO_FALLAS_MENORES') x.f++;
+      if (p.disponibilidad === 'MANTENIMIENTO_FUERA_SERVICIO') x.m++;
+      if (p.disponibilidad === 'STAND_BY') x.s++;
+    });
+    filasReporte.forEach(p => {
+      const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+      if (!grupos[g]) return;
+      grupos[g].gal += Number(p.combustible_gal || 0);
+      if (!esDeHM(p.equipo_codigo)) grupos[g].hm += hmDe(p);
+    });
+    const filasG = Object.keys(grupos).sort().map(g => [g, grupos[g].u, grupos[g].op, grupos[g].f, grupos[g].m, grupos[g].s, grupos[g].hm, grupos[g].gal]);
+    const cabG = ['Grupo', 'Unidades', 'Operativas', 'Con fallas', 'Mantenimiento', 'Stand by', 'HM', 'Combustible (gal)'];
+    const tablaGrupos = tablaHTML(cabG, filasG, [6, 7], true);
+
+    // Detalle de partes aprobados
+    const det = [...filasReporte].sort((a, b) => b.fecha.localeCompare(a.fecha) || (a.id - b.id));
+    const filasD = det.map(p => [fechaCorta(p.fecha), p.n_reporte, p.turno, codigoProyecto(p.proyecto_id), p.equipo_codigo,
+      grupoDe(p.equipo_codigo), catalogos.personalMap[p.operador_id] || '', n1(esDeHM(p.equipo_codigo) ? 0 : hmDe(p)),
+      n1(p.combustible_gal), p.viajes_mayor_1km ?? 0, p.viajes_menor_05km ?? 0, DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad]);
+    const cabD = ['Fecha', 'N° rep.', 'Turno', 'Proyecto', 'Equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad'];
+    const tablaDetalle = tablaHTML(cabD, filasD, [7, 8, 9, 10], false);
+
+    filasExport = [cabG, ...filasG.map(r => r.map(c => c)), [], cabD, ...filasD];
+    cont.innerHTML = `
+      <div class="tarjeta"><h3 style="margin:0 0 12px;font-size:16px;">Resumen por grupo</h3>${tablaGrupos}</div>
+      <div class="tarjeta"><h3 style="margin:0 0 12px;font-size:16px;">Partes aprobados</h3>${tablaDetalle}</div>`;
+  } else if (vistaOper === 'combustible') {
+    kpis.classList.remove('oculto');
+    kpis.innerHTML = `
+      <div class="kpi azul"><small>Combustible total (gal)</small><b>${combTotal.toFixed(1)}</b></div>
+      <div class="kpi"><small>Horas máquina</small><b>${hmTotal.toFixed(1)}</b></div>`;
+    const por = {};
+    filasReporte.forEach(p => {
+      const k = p.equipo_codigo;
+      por[k] = por[k] || { gal: 0, hm: 0 };
+      por[k].gal += Number(p.combustible_gal || 0);
+      if (!esDeHM(k)) por[k].hm += hmDe(p);
+    });
+    const filas = Object.keys(por).sort().map(k => [k, grupoDe(k), por[k].gal, por[k].hm, por[k].hm > 0 ? (por[k].gal / por[k].hm).toFixed(2) : '-']);
+    const cab = ['Equipo', 'Grupo', 'Combustible (gal)', 'HM', 'Gal / HM'];
+    filasExport = [cab, ...filas];
+    cont.innerHTML = `<div class="tarjeta">${tablaHTML(cab, filas.map(r => [r[0], r[1], n1(r[2]), n1(r[3]), r[4]]), [2, 3, 4], false)}</div>`;
+  } else {
+    kpis.classList.remove('oculto');
+    const v1 = filasReporte.reduce((s, p) => s + Number(p.viajes_mayor_1km || 0), 0);
+    const v05 = filasReporte.reduce((s, p) => s + Number(p.viajes_menor_05km || 0), 0);
+    kpis.innerHTML = `
+      <div class="kpi"><small>Viajes &gt; 1 km</small><b>${v1}</b></div>
+      <div class="kpi"><small>Viajes &lt; 0.5 km</small><b>${v05}</b></div>`;
+    const por = {};
+    filasReporte.forEach(p => {
+      const k = p.equipo_codigo;
+      por[k] = por[k] || { v1: 0, v05: 0 };
+      por[k].v1 += Number(p.viajes_mayor_1km || 0);
+      por[k].v05 += Number(p.viajes_menor_05km || 0);
+    });
+    const filas = Object.keys(por).sort().map(k => [k, grupoDe(k), por[k].v1, por[k].v05, por[k].v1 + por[k].v05]);
+    const cab = ['Equipo', 'Grupo', 'Viajes >1 km', 'Viajes <0.5 km', 'Total'];
+    filasExport = [cab, ...filas];
+    cont.innerHTML = `<div class="tarjeta">${tablaHTML(cab, filas, [2, 3, 4], false)}</div>`;
+  }
+}
+
+function tablaHTML(cab, filas, numCols, totales) {
+  const thead = '<thead><tr>' + cab.map((c, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${escapar(c)}</th>`).join('') + '</tr></thead>';
+  const tbody = '<tbody>' + filas.map(r => '<tr>' + r.map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${escapar(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  let tfoot = '';
+  if (totales && filas.length) {
+    const suma = i => filas.reduce((s, r) => s + Number(r[i] || 0), 0);
+    tfoot = '<tfoot><tr><td>Total</td>' + cab.slice(1).map((_, j) => {
+      const i = j + 1;
+      return `<td class="${numCols.includes(i) ? 'num' : ''}">${numCols.includes(i) ? (i === 7 ? suma(i).toFixed(1) : suma(i).toFixed(1)) : ''}</td>`;
+    }).join('') + '</tr></tfoot>';
+  }
+  return `<div class="tabla-wrap"><table>${thead}${tbody}${tfoot}</table></div>`;
 }
 
 function exportarCSV() {
@@ -574,7 +896,7 @@ function exportarCSV() {
   const txt = filasExport.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'operaciones_' + vistaOper + '.csv';
+  a.download = 'reporte_' + vistaOper + '_' + periodo.fecha + '.csv';
   a.click();
 }
 
@@ -606,16 +928,16 @@ function renderMaestro() {
 function nuevoEquipo() {
   codigoEditando = null;
   document.getElementById('tituloForm').textContent = 'Nuevo equipo';
-  llenarForm({ activo: true, en_operacion: true });
+  llenarFormEquipo({ activo: true, en_operacion: true });
 }
 
 function editarEquipo(codigo) {
   codigoEditando = codigo;
   document.getElementById('tituloForm').textContent = 'Editar ' + codigo;
-  llenarForm(maestroDatos.find(e => e.codigo === codigo) || {});
+  llenarFormEquipo(maestroDatos.find(e => e.codigo === codigo) || {});
 }
 
-function llenarForm(e) {
+function llenarFormEquipo(e) {
   document.getElementById('fCodigo').value = e.codigo || '';
   document.getElementById('fCodigo').disabled = !!codigoEditando;
   document.getElementById('fNombre').value = e.nombre || '';
@@ -665,9 +987,9 @@ async function cargarPartesProveedor() {
   mensaje('msgProv', (data || []).length ? '' : 'No hay partes para este periodo.');
   document.getElementById('cuerpoProv').innerHTML = (data || []).map(p => `
     <tr>
-      <td>${escapar(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
-      <td><b>${escapar(p.equipo_codigo)}</b></td><td>${fmtHora(p.h_inicial)}</td><td>${fmtHora(p.h_final)}</td>
-      <td>${fmtHora(p.hm)}</td><td>${escapar(p.disponibilidad)}</td><td>${etiqueta(p.estado)}</td>
+      <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+      <td><b>${escapar(p.equipo_codigo)}</b></td><td class="num">${n1(p.h_inicial)}</td><td class="num">${n1(p.h_final)}</td>
+      <td class="num">${n1(hmDe(p))}</td><td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
     </tr>`).join('');
 }
 
