@@ -1051,9 +1051,12 @@ async function exportarExcel() {
     if (pend.error) throw pend.error;
     if (pend.data.length) { mensaje('msgReporte', 'Aún hay partes sin aprobar en este día. Apruébalos y vuelve a exportar.', 'error'); return; }
 
-    const cier = await sb.from('cierres').select('periodo').eq('periodo', mes);
-    if (cier.error) throw cier.error;
-    if (!cier.data.length) { mensaje('msgReporte', 'El tareo de este mes aún no está validado por Administración.', 'error'); return; }
+    const tareoQ = await sb.from('tareo').select('personal_id,codigo').eq('fecha', fecha).or('proyecto_id.eq.' + proy + ',proyecto_id.is.null');
+    if (tareoQ.error) throw tareoQ.error;
+    if (!tareoQ.data.length) { mensaje('msgReporte', 'No hay tareo guardado para este día. Guárdalo en Tareo y vuelve a exportar.', 'error'); return; }
+    const codQ = await sb.from('codigos').select('codigo,dia_trabajado');
+    if (codQ.error) throw codQ.error;
+    const personalCat = await fetchTodo('personal', 'id,categoria', q => q);
 
     const partes = await fetchTodo('partes_diarios',
       'id,n_reporte,turno,equipo_codigo,operador_id,hm,h_inicial,h_final,combustible_gal,viajes_mayor_1km,viajes_menor_05km,disponibilidad,observacion',
@@ -1102,6 +1105,26 @@ async function exportarExcel() {
       ], ['c', 'c', 'c', 'c', '', '', '', 'n2', 'n2', 'n0', 'n0', '', '']);
     }).join('');
 
+    // Personal por categoría: solo códigos que cuentan como día trabajado
+    const diasCod = {};
+    codQ.data.forEach(c => { diasCod[c.codigo] = Number(c.dia_trabajado || 0); });
+    const catPorId = {};
+    personalCat.forEach(p => { catPorId[p.id] = p.categoria || 'SIN CATEGORÍA'; });
+    const porCat = {};
+    tareoQ.data.forEach(t => {
+      const d = diasCod[t.codigo] || 0;
+      if (d <= 0) return;
+      const k = catPorId[t.personal_id] || 'SIN CATEGORÍA';
+      porCat[k] = porCat[k] || { completo: 0, medio: 0, dias: 0 };
+      if (d >= 1) porCat[k].completo++; else porCat[k].medio++;
+      porCat[k].dias += d;
+    });
+    const catsOrden = Object.keys(porCat).sort((a, b) => a === 'EMPLEADO' ? -1 : b === 'EMPLEADO' ? 1 : a.localeCompare(b));
+    const cabP = ['Categoría', 'Asistentes (día completo)', 'Medio día', 'Total días'];
+    const filasP = catsOrden.map(k => filaXls([k, porCat[k].completo, porCat[k].medio, porCat[k].dias.toFixed(1)], ['', 'c', 'c', 'n1'])).join('');
+    const totP = catsOrden.reduce((t, k) => ({ c: t.c + porCat[k].completo, m: t.m + porCat[k].medio, d: t.d + porCat[k].dias }), { c: 0, m: 0, d: 0 });
+    const totalP = filaXls(['TOTAL', totP.c, totP.m, totP.d.toFixed(1)], ['tot', 'c tot', 'c tot', 'n1 tot']);
+
     const ancho = 13;
     const bloque = (titulo) => `<tr><td colspan="${ancho}" class="seccion">${titulo}</td></tr>`;
     const cabG = ['Grupo', 'Unidades', 'Operativas', 'Con fallas', 'Mantenimiento', 'Stand by', 'HM', 'Combustible (gal)'];
@@ -1142,17 +1165,22 @@ async function exportarExcel() {
   ${filasG}
   ${totalG}
   <tr><td colspan="${ancho}" class="datos"></td></tr>
-  ${bloque('2. DETALLE DE PARTES APROBADOS')}
+  ${bloque('2. PERSONAL POR CATEGORÍA')}
+  <tr>${cabP.map(c => '<th>' + c + '</th>').join('')}</tr>
+  ${filasP}
+  ${totalP}
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  ${bloque('3. DETALLE DE PARTES APROBADOS')}
   <tr>${cabD.map(c => `<th>${c}</th>`).join('')}</tr>
   ${filasDet}
   ${totalD}
   <tr><td colspan="${ancho}" class="datos"></td></tr>
-  ${bloque('3. HECHOS RELEVANTES')}
+  ${bloque('4. HECHOS RELEVANTES')}
   <tr><td colspan="${ancho}" class="vacio"></td></tr>
   <tr><td colspan="${ancho}" class="vacio"></td></tr>
   <tr><td colspan="${ancho}" class="vacio"></td></tr>
   <tr><td colspan="${ancho}" class="datos"></td></tr>
-  ${bloque('4. REGISTRO FOTOGRÁFICO')}
+  ${bloque('5. REGISTRO FOTOGRÁFICO')}
   <tr><td colspan="${ancho}" class="vacio"></td></tr>
   <tr><td colspan="${ancho}" class="vacio"></td></tr>
 </table>
