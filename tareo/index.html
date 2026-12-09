@@ -1122,7 +1122,9 @@ async function vTareo(t) {
   const editable = !cerrado && puedeTarear();
   const key = (pid, d) => pid + '|' + d;
   const guardadoDe = k => ros[k]?.codigo_tareo || '';
-  const efectivo = k => k in pend ? pend[k] : (ros[k]?.codigo_tareo || ros[k]?.codigo_programado || '');
+  // La programación es solo referencia (copia del día anterior). Los miércoles son cambio de guardia: quedan sueltos.
+  const progDe = k => dsem(k.split('|')[1]) === 'mié' ? '' : (ros[k]?.codigo_programado || '');
+  const efectivo = k => k in pend ? pend[k] : (ros[k]?.codigo_tareo || progDe(k));
   const pend = {};                                   // cambios sin guardar: clave -> código ('' = borrar)
   let sel = new Set(), anc = null, act = { r: 0, c: 0 }, dragging = false;
   let lista = [];
@@ -1172,7 +1174,7 @@ async function vTareo(t) {
       if (p.grupo_roster !== g) { g = p.grupo_roster; cuerpo += `<tr class="grupo"><td class="nom">${esc(g)}</td><td colspan="${dias.length + 2}"></td></tr>`; }
       let trab = 0, dl = 0;
       const celdas = dias.map((d, c) => {
-        const k = key(p.id, d), cod = efectivo(k), esPend = k in pend, guard = ros[k]?.codigo_tareo, prog = !guard && ros[k]?.codigo_programado;
+        const k = key(p.id, d), cod = efectivo(k), esPend = k in pend, guard = ros[k]?.codigo_tareo, prog = !guard && progDe(k);
         const info = S.codMap[cod];
         if (info && Number(info.dia_trabajado) > 0) trab += Number(info.dia_trabajado);
         if (info?.es_libre) dl++;
@@ -1258,7 +1260,7 @@ async function vRoster(t) {
       <div><label>Mes</label><input type="month" id="rMes" value="${ym}"></div>
       ${htmlFiltros()}
     </div>
-    <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = programado (aún sin tareo) &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
+    <div class="leyenda">${S.cod.map(c => `${badge(c.codigo)} ${esc(c.descripcion)}`).join(' &nbsp; ')} &nbsp; · Celdas opacas con borde punteado = referencia programada (no cuenta hasta guardar). Los miércoles no tienen referencia: cambio de guardia &nbsp; · <span style="border-left:3px solid #8763d1;padding-left:4px">columna morada = miércoles, cambio de guardia</span>${variosProyectos() ? ' &nbsp; · Con un proyecto filtrado, las celdas rayadas son días en otro proyecto' : ''}</div>
     <div id="rCont"><div class="carga">Cargando…</div></div>`;
   $('#rMes').onchange = e => { S.mes = e.target.value; vRoster(); };
   enlazarFiltros($('#view'), () => pintar());
