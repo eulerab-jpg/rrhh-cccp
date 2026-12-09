@@ -949,22 +949,20 @@ function renderReporte() {
     const grupos = {};
     unidades.forEach(p => {
       const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
-      grupos[g] = grupos[g] || { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 };
+      grupos[g] = grupos[g] || { u: 0, op: 0, hm: 0, v1: 0, v05: 0, gal: 0 };
       const x = grupos[g]; x.u++;
       if (p.disponibilidad === 'TOTALMENTE_OPERATIVO') x.op++;
-      if (p.disponibilidad === 'OPERATIVO_FALLAS_MENORES') x.f++;
-      if (p.disponibilidad === 'MANTENIMIENTO_FUERA_SERVICIO') x.m++;
-      if (p.disponibilidad === 'STAND_BY') x.s++;
     });
     filasReporte.forEach(p => {
       const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
       if (!grupos[g]) return;
       grupos[g].gal += Number(p.combustible_gal || 0);
       if (!esDeHM(p.equipo_codigo)) grupos[g].hm += hmDe(p);
+      grupos[g].v1 += Number(p.viajes_mayor_1km || 0); grupos[g].v05 += Number(p.viajes_menor_05km || 0);
     });
-    const filasG = GRUPOS_RESUMEN.filter(g => grupos[g]).map(g => [g, grupos[g].u, grupos[g].op, grupos[g].f, grupos[g].m, grupos[g].s, grupos[g].hm.toFixed(2), grupos[g].gal.toFixed(2)]);
-    const cabG = ['Grupo', 'Unidades', 'Operativas', 'Con fallas', 'Mantenimiento', 'Stand by', 'HM', 'Combustible (gal)'];
-    const tablaGrupos = tablaHTML(cabG, filasG, [6, 7], true);
+    const filasG = GRUPOS_RESUMEN.filter(g => grupos[g]).map(g => [g, grupos[g].u, grupos[g].op, grupos[g].hm.toFixed(2), grupos[g].v1, grupos[g].v05, grupos[g].gal.toFixed(2)]);
+    const cabG = ['Grupo', 'Unidades', 'Operativas', 'HM', 'Viajes >1 km', 'Viajes <0.5 km', 'Combustible (gal)'];
+    const tablaGrupos = tablaHTML(cabG, filasG, [3, 4, 5, 6], true);
 
     // Detalle de partes aprobados
     const det = [...filasReporte].sort((a, b) => b.fecha.localeCompare(a.fecha) || (a.id - b.id));
@@ -1074,22 +1072,20 @@ async function exportarExcel() {
     const grupos = {};
     Object.values(ultimo).forEach(p => {
       const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
-      grupos[g] = grupos[g] || { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 };
+      grupos[g] = grupos[g] || { u: 0, op: 0, hm: 0, v1: 0, v05: 0, gal: 0 };
       const x = grupos[g]; x.u++;
       if (p.disponibilidad === 'TOTALMENTE_OPERATIVO') x.op++;
-      if (p.disponibilidad === 'OPERATIVO_FALLAS_MENORES') x.f++;
-      if (p.disponibilidad === 'MANTENIMIENTO_FUERA_SERVICIO') x.m++;
-      if (p.disponibilidad === 'STAND_BY') x.s++;
     });
     partes.forEach(p => {
       const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
       if (!grupos[g]) return;
       grupos[g].gal += Number(p.combustible_gal || 0);
       if (!esDeHM(p.equipo_codigo)) grupos[g].hm += hmDe(p);
+      grupos[g].v1 += Number(p.viajes_mayor_1km || 0); grupos[g].v05 += Number(p.viajes_menor_05km || 0);
     });
     const gruposOrd = GRUPOS_RESUMEN.filter(g => grupos[g]);
-    const totG = gruposOrd.reduce((t, g) => { const x = grupos[g]; t.u += x.u; t.op += x.op; t.f += x.f; t.m += x.m; t.s += x.s; t.hm += x.hm; t.gal += x.gal; return t; },
-      { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 });
+    const totG = gruposOrd.reduce((t, g) => { const x = grupos[g]; t.u += x.u; t.op += x.op; t.v1 += x.v1; t.v05 += x.v05; t.hm += x.hm; t.gal += x.gal; return t; },
+      { u: 0, op: 0, hm: 0, v1: 0, v05: 0, gal: 0 });
 
     // Detalle de partes aprobados (numeración correlativa)
     let totHM = 0, totGal = 0, tot1 = 0, tot05 = 0;
@@ -1127,10 +1123,10 @@ async function exportarExcel() {
 
     const ancho = 13;
     const bloque = (titulo) => `<tr><td colspan="${ancho}" class="seccion">${titulo}</td></tr>`;
-    const cabG = ['Grupo', 'Unidades', 'Operativas', 'Con fallas', 'Mantenimiento', 'Stand by', 'HM', 'Combustible (gal)'];
+    const cabG = ['Grupo', 'Unidades', 'Operativas', 'HM', 'Viajes >1 km', 'Viajes <0.5 km', 'Combustible (gal)'];
     const filasG = gruposOrd.map(g => { const x = grupos[g];
-      return filaXls([g, x.u, x.op, x.f, x.m, x.s, x.hm.toFixed(2), x.gal.toFixed(2)], ['', 'c', 'c', 'c', 'c', 'c', 'n2', 'n2']); }).join('');
-    const totalG = filaXls(['TOTAL', totG.u, totG.op, totG.f, totG.m, totG.s, totG.hm.toFixed(2), totG.gal.toFixed(2)], ['tot', 'c tot', 'c tot', 'c tot', 'c tot', 'c tot', 'n2 tot', 'n2 tot']);
+      return filaXls([g, x.u, x.op, x.hm.toFixed(2), x.v1, x.v05, x.gal.toFixed(2)], ['', 'c', 'c', 'n2', 'n0', 'n0', 'n2']); }).join('');
+    const totalG = filaXls(['TOTAL', totG.u, totG.op, totG.hm.toFixed(2), totG.v1, totG.v05, totG.gal.toFixed(2)], ['tot', 'c tot', 'c tot', 'n2 tot', 'n0 tot', 'n0 tot', 'n2 tot']);
 
     const cabD = ['N°', 'N° rep.', 'Turno', 'Equipo', 'Nombre del equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad', 'Observaciones'];
     const totalD = filaXls(['', '', '', 'TOTAL', '', '', '', totHM.toFixed(2), totGal.toFixed(2), tot1, tot05, '', ''],
