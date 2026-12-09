@@ -261,7 +261,8 @@
   <div class="layout">
     <nav class="lateral">
       <h4>Partes</h4>
-      <button class="nav-op" data-v="partes" onclick="setVista('partes')">Partes diarios</button>
+      <button class="nav-op" data-v="partes" onclick="setVista('partes')">Partes diarios en bandeja</button>
+      <button class="nav-op" data-v="anulados" onclick="setVista('anulados')">Partes anulados</button>
       <h4>Reportes</h4>
       <button class="nav-op" data-v="reporte" onclick="setVista('reporte')">Reporte de equipos</button>
       <button class="nav-op" data-v="graficos" onclick="setVista('graficos')">Gráficos de avance</button>
@@ -283,6 +284,7 @@
             <button data-p="dia" onclick="setPeriodo('dia')">Día</button>
             <button data-p="semana" onclick="setPeriodo('semana')">Semana</button>
             <button data-p="mes" onclick="setPeriodo('mes')">Mes</button>
+            <button data-p="total" onclick="setPeriodo('total')">Total</button>
           </div>
         </div>
         <div>
@@ -315,21 +317,13 @@
       <div id="secPartes">
         <div class="encabezado-seccion">
           <div>
-            <h2 class="titulo-pagina">Partes diarios</h2>
-            <p class="subtitulo">Aquí llegan los partes de los operadores, sin aprobar (Pendiente o Vigente). Al aprobarlos pasan a Reporte de equipos.</p>
+            <h2 class="titulo-pagina">Partes diarios en bandeja</h2>
+            <p class="subtitulo">Bandeja de partes de los operadores. El supervisor los revisa y aprueba; al aprobarlos pasan a Reporte de equipos.</p>
           </div>
         </div>
         <div class="kpis" id="kpisPartes"></div>
         <div class="tarjeta">
           <div class="filtros no-imprimir">
-            <div><label>Estado</label>
-              <select id="fEstado" onchange="cargarPartes()">
-                <option value="">Todos</option>
-                <option value="PENDIENTE">Pendiente</option>
-                <option value="VIGENTE">Vigente (sin revisar)</option>
-                <option value="APROBADO">Aprobado</option>
-                <option value="ANULADO">Anulado</option>
-              </select></div>
             <div style="min-width:180px;"><label>Tipo de equipo</label><select id="fTipo" onchange="cambiarTipo()"><option value="">Todos los tipos</option></select></div>
             <div style="min-width:280px;"><label>Equipo</label><select id="fEquipo" onchange="filtrarPartes()"><option value="">Todos los equipos</option></select></div>
             <div style="margin-left:auto;"><button class="btn" onclick="nuevoParte()">+ Nuevo parte</button></div>
@@ -346,6 +340,29 @@
             </table>
           </div>
           <p class="pie"><span id="conteoPartes">0</span> partes en el periodo.</p>
+        </div>
+      </div>
+
+      <!-- Partes anulados -->
+      <div id="secAnulados" class="oculto">
+        <div class="encabezado-seccion">
+          <div>
+            <h2 class="titulo-pagina">Partes anulados</h2>
+            <p class="subtitulo">Partes anulados con el motivo registrado. No cuentan en reportes ni en acumulados.</p>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <div id="msgAnulados" class="msg"></div>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr>
+                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proy.</th><th>Equipo</th><th>Operador</th>
+                <th class="num">HM</th><th>Motivo de anulación</th><th>Anulado por</th>
+              </tr></thead>
+              <tbody id="cuerpoAnulados"></tbody>
+            </table>
+          </div>
+          <p class="pie"><span id="conteoAnulados">0</span> partes anulados en el periodo.</p>
         </div>
       </div>
 
@@ -728,6 +745,7 @@ function codigoProyecto(id) { const p = catalogos.proyectoMap[id]; return p ? p.
 
 // ---------- Periodo y proyecto ----------
 function rangoPeriodo() {
+  if (periodo.tipo === 'total') return ['2000-01-01', '2099-12-31'];
   const a = aFecha(periodo.fecha);
   if (periodo.tipo === 'dia') return [periodo.fecha, periodo.fecha];
   if (periodo.tipo === 'semana') {
@@ -740,6 +758,7 @@ function rangoPeriodo() {
 }
 
 function etiquetaRango() {
+  if (periodo.tipo === 'total') return 'Todo el proyecto (histórico)';
   const [i, f] = rangoPeriodo();
   const di = aFecha(i), df = aFecha(f);
   if (periodo.tipo === 'dia') return di.toLocaleDateString('es-PE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
@@ -756,6 +775,7 @@ function sincronizarToolbar() {
 function setPeriodo(tipo) { periodo.tipo = tipo; sincronizarToolbar(); refrescarActual(); }
 function setFecha(v) { if (v) { periodo.fecha = v; sincronizarToolbar(); refrescarActual(); } }
 function moverPeriodo(signo) {
+  if (periodo.tipo === 'total') return;
   const a = aFecha(periodo.fecha);
   if (periodo.tipo === 'dia') a.setDate(a.getDate() + signo);
   else if (periodo.tipo === 'semana') a.setDate(a.getDate() + 7 * signo);
@@ -771,6 +791,7 @@ function refrescarActual() {
   actualizarAcumulado();
   if (vistaOper === 'partes') cargarPartes();
   else if (vistaOper === 'graficos') cargarGraficos();
+  else if (vistaOper === 'anulados') cargarAnulados();
   else if (vistaOper !== 'maestro') cargarReporte();
 }
 
@@ -778,8 +799,8 @@ function refrescarActual() {
 function setVista(v) {
   vistaOper = v;
   document.querySelectorAll('.nav-op').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
-  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : v === 'graficos' ? 'secGraficos' : 'secReporte';
-  ['secPartes', 'secReporte', 'secMaestro', 'secGraficos'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
+  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : v === 'graficos' ? 'secGraficos' : v === 'anulados' ? 'secAnulados' : 'secReporte';
+  ['secPartes', 'secReporte', 'secMaestro', 'secGraficos', 'secAnulados'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
   document.getElementById('toolbar').classList.toggle('oculto', v === 'maestro');
   document.getElementById('filtrosReporte').classList.toggle('oculto', v !== 'reporte' && v !== 'graficos');
   if (v === 'maestro') { cargarMaestro(); return; }
@@ -792,11 +813,11 @@ async function cargarPartes() {
   mensaje('msgPartes', 'Cargando...');
   try {
     const [ini, fin] = rangoPeriodo();
-    const proy = filtroProyecto(), est = document.getElementById('fEstado').value;
+    const proy = filtroProyecto();
     partesCache = await fetchTodo('partes_diarios', '*',
       q => { q = q.gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).order('n_reporte', { ascending: false }).order('id');
         if (proy !== null) q = q.eq('proyecto_id', proy);
-        if (est) q = q.eq('estado', est);
+        q = q.in('estado', ['PENDIENTE', 'VIGENTE']);
         return q; });
     mensaje('msgPartes', '');
     llenarFiltrosEquipo();
@@ -856,7 +877,7 @@ function filtrarPartes() {
       <td class="no-imprimir"><div class="acciones">
         <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
         ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
-        <button class="btn-peligro" onclick="eliminar(${p.id})">Eliminar</button>
+        <button class="btn-sec" onclick="anular(${p.id})">Anular</button>
       </div></td>
     </tr>`).join('');
 }
@@ -867,6 +888,42 @@ async function aprobar(id) {
   if (error) { mensaje('msgPartes', 'No se pudo aprobar: ' + error.message, 'error'); return; }
   mensaje('msgPartes', 'Parte aprobado.', 'ok');
   cargarPartes();
+}
+
+// Anula un parte: queda en Partes anulados con su motivo (no se borra)
+async function anular(id) {
+  const motivo = prompt('Motivo de la anulación (obligatorio):');
+  if (motivo === null) return;
+  if (!motivo.trim()) { mensaje('msgPartes', 'Escribe el motivo para anular el parte.', 'error'); return; }
+  const { error } = await sb.from('partes_diarios').update({ estado: 'ANULADO', motivo_anulacion: motivo.trim(), anulado_por: usuario.email, anulado_en: new Date().toISOString() }).eq('id', id);
+  if (error) { mensaje('msgPartes', 'No se pudo anular: ' + error.message, 'error'); return; }
+  mensaje('msgPartes', '');
+  cargarPartes();
+}
+
+// ---------- Partes anulados ----------
+async function cargarAnulados() {
+  mensaje('msgAnulados', 'Cargando...');
+  try {
+    const [ini, fin] = rangoPeriodo();
+    const proy = filtroProyecto();
+    const filas = await fetchTodo('partes_diarios',
+      'id,fecha,n_reporte,turno,proyecto_id,equipo_codigo,operador_id,h_inicial,h_final,hm,motivo_anulacion,anulado_por',
+      q => { q = q.eq('estado', 'ANULADO').gte('fecha', ini).lte('fecha', fin).order('fecha', { ascending: false }).order('id');
+        if (proy !== null) q = q.eq('proyecto_id', proy);
+        return q; });
+    mensaje('msgAnulados', '');
+    document.getElementById('conteoAnulados').textContent = filas.length;
+    document.getElementById('cuerpoAnulados').innerHTML = filas.map(p => `
+      <tr>
+        <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
+        <td>${escapar(codigoProyecto(p.proyecto_id))}</td><td><b>${escapar(p.equipo_codigo)}</b></td>
+        <td class="wrap">${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
+        <td class="num">${n1(hmDe(p))}</td>
+        <td class="wrap"><b>${escapar(p.motivo_anulacion || 'Sin motivo registrado')}</b></td>
+        <td>${escapar(p.anulado_por || '')}</td>
+      </tr>`).join('');
+  } catch (e) { mensaje('msgAnulados', 'Error: ' + e.message, 'error'); }
 }
 
 async function eliminar(id) {
@@ -994,7 +1051,7 @@ async function cargarReporte() {
     filasReporteBase = await obtenerAprobados();
     poblarFiltrosReporte();
     aplicarFiltrosReporte();
-    mensaje('msgReporte', filasReporteBase.length + ' partes aprobados en el periodo' + (filasReporte.length !== filasReporteBase.length ? ' (' + filasReporte.length + ' con los filtros)' : '') + '.', 'ok');
+    mensaje('msgReporte', '');
   } catch (e) { mensaje('msgReporte', 'Error: ' + e.message, 'error'); }
 }
 
@@ -1028,7 +1085,7 @@ async function actualizarAcumulado() {
 function barrasH(datos, color) {
   if (!datos.length) return '<p class="pie">Sin datos en el periodo.</p>';
   const max = Math.max(...datos.map(d => d[1]), 1);
-  const fila = 30, izq = 150, ancho = 520, alto = datos.length * fila + 10;
+  const fila = 30, izq = 210, ancho = 560, alto = datos.length * fila + 10;
   const barras = datos.map((d, i) => {
     const y = i * fila + 5, w = (d[1] / max) * (ancho - izq - 70);
     return `<text x="0" y="${y + 18}" font-size="13" fill="#334155">${escapar(d[0])}</text>` +
@@ -1038,46 +1095,29 @@ function barrasH(datos, color) {
   return `<svg viewBox="0 0 ${ancho} ${alto}" width="100%" role="img">${barras}</svg>`;
 }
 
-function columnas(datos, color) {
-  if (!datos.length) return '<p class="pie">Sin datos en el periodo.</p>';
-  const W = 900, H = 260, pad = 30, base = H - 34;
-  const max = Math.max(...datos.map(d => d[1]), 1);
-  const sep = (W - pad * 2) / datos.length, bw = Math.max(Math.min(sep * 0.6, 40), 4);
-  const cols = datos.map((d, i) => {
-    const h = (d[1] / max) * (base - 26), x = pad + i * sep + (sep - bw) / 2, y = base - h;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"><title>${escapar(d[0])}: ${d[1].toFixed(2)}</title></rect>` +
-      `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#334155">${d[1] ? d[1].toFixed(1) : ''}</text>` +
-      `<text x="${(x + bw / 2).toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="10" fill="#64748b">${escapar(d[0])}</text>`;
-  }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="#94a3b8"/>${cols}</svg>`;
-}
-
 function renderGraficos() {
   const cont = document.getElementById('contenidoGraficos');
-  const rows = filasReporte;
-  const porGrupo = {}, porDia = {};
-  rows.forEach(p => {
+  const porGrupo = {};
+  filasReporte.forEach(p => {
     const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
-    porGrupo[g] = porGrupo[g] || { hm: 0, gal: 0, v1: 0 };
+    porGrupo[g] = porGrupo[g] || { hm: 0, gal: 0, viajes: 0 };
     porGrupo[g].hm += esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
     porGrupo[g].gal += Number(p.combustible_gal || 0);
-    porGrupo[g].v1 += Number(p.viajes_mayor_1km || 0);
-    porDia[p.fecha] = porDia[p.fecha] || { hm: 0, gal: 0 };
-    porDia[p.fecha].hm += esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
-    porDia[p.fecha].gal += Number(p.combustible_gal || 0);
+    porGrupo[g].viajes += Number(p.viajes_mayor_1km || 0) + Number(p.viajes_menor_05km || 0);
   });
-  const grupos = Object.keys(porGrupo).sort((a, b) => porGrupo[b].hm - porGrupo[a].hm);
-  const fechas = Object.keys(porDia).sort();
-  const sum = (arr, k) => arr.reduce((s, x) => s + x, 0);
-  const totHM = sum(grupos.map(g => porGrupo[g].hm), 0), totGal = sum(grupos.map(g => porGrupo[g].gal), 0), totV1 = sum(grupos.map(g => porGrupo[g].v1), 0);
+  const esApoyo = g => GRUPOS_SIN_HM.includes(g);
+  const principales = Object.keys(porGrupo).filter(g => !esApoyo(g)).sort((a, b) => porGrupo[b].hm - porGrupo[a].hm);
+  const apoyo = Object.keys(porGrupo).filter(esApoyo).sort((a, b) => porGrupo[b].viajes - porGrupo[a].viajes);
+  const porGal = Object.keys(porGrupo).sort((a, b) => porGrupo[b].gal - porGrupo[a].gal);
+  const totHM = principales.reduce((s, g) => s + porGrupo[g].hm, 0);
+  const totGal = Object.keys(porGrupo).reduce((s, g) => s + porGrupo[g].gal, 0);
+  const totViajes = apoyo.reduce((s, g) => s + porGrupo[g].viajes, 0);
   cont.innerHTML = `
     <div class="grid-graficos">
-      <div class="tarjeta ancho-2"><h3>Resumen del periodo: ${totHM.toFixed(2)} HM · ${totGal.toFixed(2)} gal · ${totV1} viajes &gt; 1 km</h3></div>
-      <div class="tarjeta"><h3>Horas máquina por grupo</h3>${barrasH(grupos.map(g => [g, porGrupo[g].hm]), '#1e6b3a')}</div>
-      <div class="tarjeta"><h3>Combustible por grupo (gal)</h3>${barrasH(grupos.map(g => [g, porGrupo[g].gal]), '#b45309')}</div>
-      <div class="tarjeta ancho-2"><h3>Avance diario de horas máquina (total ${totHM.toFixed(2)})</h3>${columnas(fechas.map(f => [fechaCorta(f), porDia[f].hm]), '#1e6b3a')}</div>
-      <div class="tarjeta ancho-2"><h3>Avance diario de combustible en gal (total ${totGal.toFixed(2)})</h3>${columnas(fechas.map(f => [fechaCorta(f), porDia[f].gal]), '#b45309')}</div>
-      <div class="tarjeta"><h3>Viajes &gt; 1 km por grupo</h3>${barrasH(grupos.map(g => [g, porGrupo[g].v1]), '#2563eb')}</div>
+      <div class="tarjeta ancho-2"><h3>Total del periodo: ${totHM.toFixed(2)} HM · ${totGal.toFixed(2)} gal · ${totViajes} viajes de equipos de apoyo</h3></div>
+      <div class="tarjeta"><h3>Horas máquina por grupo</h3>${barrasH(principales.map(g => [g, porGrupo[g].hm]), '#1e6b3a')}</div>
+      <div class="tarjeta"><h3>Combustible por grupo (gal)</h3>${barrasH(porGal.map(g => [g, porGrupo[g].gal]), '#b45309')}</div>
+      <div class="tarjeta ancho-2"><h3>Equipos de apoyo: viajes (camioneta, minibús, cisternas)</h3>${barrasH(apoyo.map(g => [g, porGrupo[g].viajes]), '#2563eb')}</div>
     </div>`;
 }
 
