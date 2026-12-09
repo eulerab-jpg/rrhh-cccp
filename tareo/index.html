@@ -1172,6 +1172,8 @@ async function vTareo(t) {
   }
 
   function pintar() {
+    // Al redibujar se conserva el desplazamiento de la tabla: si no, la pantalla salta arriba y se selecciona otra fila
+    const wrapAnt = document.querySelector('#tCont .tabla-wrap'), posAnt = wrapAnt ? { t: wrapAnt.scrollTop, l: wrapAnt.scrollLeft } : null;
     lista = filtrar(S.personal.filter(p => p.estado !== 'BAJA' || dias.some(d => ros[key(p.id, d)])), false);
     if (act.r >= lista.length) act.r = Math.max(0, lista.length - 1);
     if (act.c >= dias.length) act.c = Math.max(0, dias.length - 1);
@@ -1207,6 +1209,8 @@ async function vTareo(t) {
       <div class="tabla-wrap"><table class="grilla" id="tTabla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th class="acum" title="Días trabajados del mes hasta hoy">Trab.</th><th class="acum" title="Descansos libres del mes hasta hoy">DL</th></tr></thead>
       <tbody>${cuerpo || `<tr><td colspan="${dias.length + 3}" class="carga">Sin días que mostrar.</td></tr>`}</tbody></table></div>`;
 
+    const wrapNuevo = document.querySelector('#tCont .tabla-wrap');
+    if (wrapNuevo && posAnt) { wrapNuevo.scrollTop = posAnt.t; wrapNuevo.scrollLeft = posAnt.l; }
     const tb = $('#tTabla');
     if (editable && tb) {
       tb.onmousedown = e => {
@@ -1246,7 +1250,7 @@ async function vTareo(t) {
     if (!$('#tTabla')?.isConnected || !$('#modal').classList.contains('hidden') || !editable) return;
     if (e.target.closest?.('input,select,textarea,[contenteditable]')) { if (e.key === 'Escape') e.target.blur(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || !lista.length) return;
-    const mover = (dr, dc) => { act = { r: Math.min(lista.length - 1, Math.max(0, act.r + dr)), c: Math.min(dias.length - 1, Math.max(0, act.c + dc)) }; sel = new Set([key(lista[act.r].id, dias[act.c])]); anc = [...sel][0]; pintar(); e.preventDefault(); };
+    const mover = (dr, dc) => { act = { r: Math.min(lista.length - 1, Math.max(0, act.r + dr)), c: Math.min(dias.length - 1, Math.max(0, act.c + dc)) }; sel = new Set([key(lista[act.r].id, dias[act.c])]); anc = [...sel][0]; pintar(); $('#tTabla td.act')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); e.preventDefault(); };
     if (e.key === 'ArrowDown' || e.key === 'Enter') return mover(1, 0);
     if (e.key === 'ArrowUp') return mover(-1, 0);
     if (e.key === 'ArrowRight') return mover(0, 1);
