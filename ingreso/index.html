@@ -141,6 +141,15 @@
   #secPartes .filtros { margin-bottom:6px; gap:8px; }
   #secPartes .tabla-wrap { max-height:74vh; }
   #secPartes .pie { margin:6px 0 0; }
+  .filtros-reporte { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
+  .resumen-plegable { margin-bottom:12px; }
+  .resumen-plegable > summary { cursor:pointer; font-weight:700; font-size:15px; padding:4px 0; }
+  #contenidoReporte .tabla-wrap { max-height:70vh; }
+  #contenidoReporte table th, #contenidoReporte table td { font-size:13.5px; padding:8px 9px; }
+  .grid-graficos { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid-graficos .ancho-2 { grid-column:1 / -1; }
+  .grid-graficos h3 { margin:0 0 10px; font-size:15px; }
+  @media (max-width:900px) { .grid-graficos { grid-template-columns:1fr; } }
   #mfaQr img { width:180px; height:180px; display:block; }
   .iframe-tareo { width:100%; height:calc(100vh - 64px); border:0; display:block; background:#fff; }
 
@@ -255,6 +264,7 @@
       <button class="nav-op" data-v="partes" onclick="setVista('partes')">Partes diarios</button>
       <h4>Reportes</h4>
       <button class="nav-op" data-v="reporte" onclick="setVista('reporte')">Reporte de equipos</button>
+      <button class="nav-op" data-v="graficos" onclick="setVista('graficos')">Gráficos de avance</button>
       <h4>Catálogo</h4>
       <button class="nav-op" data-v="maestro" onclick="setVista('maestro')">Maestro de equipos</button>
     </nav>
@@ -284,6 +294,21 @@
           </div>
         </div>
         <div class="etiqueta-rango" id="etiquetaRango"></div>
+        <div class="etiqueta-rango" id="acumulado" style="margin-left:auto;text-align:right;"></div>
+      </div>
+
+      <!-- Filtros compartidos de Reporte y Gráficos -->
+      <div class="tarjeta filtros-reporte no-imprimir oculto" id="filtrosReporte">
+        <div style="min-width:200px;"><label>Estado de la unidad</label>
+          <select id="rEstado" onchange="aplicarFiltrosReporte()">
+            <option value="">Todos</option>
+            <option value="TOTALMENTE_OPERATIVO">Operativo</option>
+            <option value="OPERATIVO_FALLAS_MENORES">Con fallas menores</option>
+            <option value="MANTENIMIENTO_FUERA_SERVICIO">En mantenimiento</option>
+            <option value="STAND_BY">Stand by</option>
+          </select></div>
+        <div style="min-width:180px;"><label>Tipo de equipo</label><select id="rTipo" onchange="cambiarTipoReporte()"><option value="">Todos los tipos</option></select></div>
+        <div style="min-width:280px;"><label>Equipo</label><select id="rEquipo" onchange="aplicarFiltrosReporte()"><option value="">Todos los equipos</option></select></div>
       </div>
 
       <!-- Partes diarios -->
@@ -291,7 +316,7 @@
         <div class="encabezado-seccion">
           <div>
             <h2 class="titulo-pagina">Partes diarios</h2>
-            <p class="subtitulo">Registra, corrige, aprueba o elimina los partes del periodo.</p>
+            <p class="subtitulo">Aquí llegan los partes de los operadores, sin aprobar (Pendiente o Vigente). Al aprobarlos pasan a Reporte de equipos.</p>
           </div>
         </div>
         <div class="kpis" id="kpisPartes"></div>
@@ -339,6 +364,18 @@
         <div id="msgReporte" class="msg"></div>
         <div id="kpisReporte" class="kpis"></div>
         <div id="contenidoReporte"></div>
+      </div>
+
+      <!-- Gráficos de avance -->
+      <div id="secGraficos" class="oculto">
+        <div class="encabezado-seccion">
+          <div>
+            <h2 class="titulo-pagina">Gráficos de avance</h2>
+            <p class="subtitulo">Horas máquina, combustible y viajes de los partes aprobados del periodo. Usa los filtros de arriba.</p>
+          </div>
+        </div>
+        <div id="msgGraficos" class="msg"></div>
+        <div id="contenidoGraficos"></div>
       </div>
 
       <!-- Maestro de equipos -->
@@ -731,7 +768,9 @@ function cambiarProyecto() { refrescarActual(); }
 function filtroProyecto() { const v = document.getElementById('selProyecto').value; return v === '' ? null : Number(v); }
 
 function refrescarActual() {
+  actualizarAcumulado();
   if (vistaOper === 'partes') cargarPartes();
+  else if (vistaOper === 'graficos') cargarGraficos();
   else if (vistaOper !== 'maestro') cargarReporte();
 }
 
@@ -739,9 +778,10 @@ function refrescarActual() {
 function setVista(v) {
   vistaOper = v;
   document.querySelectorAll('.nav-op').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
-  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : 'secReporte';
-  ['secPartes', 'secReporte', 'secMaestro'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
+  const seccion = v === 'partes' ? 'secPartes' : v === 'maestro' ? 'secMaestro' : v === 'graficos' ? 'secGraficos' : 'secReporte';
+  ['secPartes', 'secReporte', 'secMaestro', 'secGraficos'].forEach(s => document.getElementById(s).classList.toggle('oculto', s !== seccion));
   document.getElementById('toolbar').classList.toggle('oculto', v === 'maestro');
+  document.getElementById('filtrosReporte').classList.toggle('oculto', v !== 'reporte' && v !== 'graficos');
   if (v === 'maestro') { cargarMaestro(); return; }
   sincronizarToolbar();
   refrescarActual();
@@ -903,22 +943,145 @@ async function guardarParte() {
   cargarPartes();
 }
 
-// ---------- Reportes ----------
+// ---------- Reportes: datos, filtros, acumulado y gráficos ----------
+let filasReporteBase = [];
+
+// Partes aprobados del periodo y proyecto (fuente común de Reporte y Gráficos)
+async function obtenerAprobados() {
+  const [ini, fin] = rangoPeriodo();
+  const proy = filtroProyecto();
+  return fetchTodo('partes_diarios',
+    'id,fecha,n_reporte,turno,proyecto_id,equipo_codigo,operador_id,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km,viajes_menor_05km,disponibilidad,partida_numero,observacion',
+    q => { q = q.eq('estado', 'APROBADO').gte('fecha', ini).lte('fecha', fin).order('fecha').order('id');
+      if (proy !== null) q = q.eq('proyecto_id', proy);
+      return q; });
+}
+
+function filtrarReporte(filas) {
+  const tipo = document.getElementById('rTipo').value;
+  const eq = document.getElementById('rEquipo').value;
+  const est = document.getElementById('rEstado').value;
+  return filas.filter(p => (!tipo || grupoDe(p.equipo_codigo) === tipo) && (!eq || p.equipo_codigo === eq) && (!est || p.disponibilidad === est));
+}
+
+function poblarFiltrosReporte() {
+  const tipoSel = document.getElementById('rTipo'), tipoPrevio = tipoSel.value;
+  const tipos = [...new Set(filasReporteBase.map(p => grupoDe(p.equipo_codigo)).filter(Boolean))].sort();
+  tipoSel.innerHTML = '<option value="">Todos los tipos (' + tipos.length + ')</option>' +
+    tipos.map(t => `<option value="${escapar(t)}">${escapar(t)}</option>`).join('');
+  tipoSel.value = tipos.includes(tipoPrevio) ? tipoPrevio : '';
+  const eqSel = document.getElementById('rEquipo'), eqPrevio = eqSel.value;
+  const codigos = [...new Set(filasReporteBase.filter(p => !tipoSel.value || grupoDe(p.equipo_codigo) === tipoSel.value).map(p => p.equipo_codigo))].sort();
+  eqSel.innerHTML = '<option value="">Todos los equipos (' + codigos.length + ')</option>' +
+    codigos.map(c => `<option value="${escapar(c)}">${escapar(c)} - ${escapar((catalogos.equipoMap[c] || {}).nombre || '')}</option>`).join('');
+  eqSel.value = codigos.includes(eqPrevio) ? eqPrevio : '';
+}
+
+function cambiarTipoReporte() {
+  document.getElementById('rEquipo').value = '';
+  poblarFiltrosReporte();
+  aplicarFiltrosReporte();
+}
+
+function aplicarFiltrosReporte() {
+  filasReporte = filtrarReporte(filasReporteBase);
+  if (vistaOper === 'graficos') renderGraficos(); else renderReporte();
+}
+
 async function cargarReporte() {
   mensaje('msgReporte', 'Cargando...');
   try {
-    const [ini, fin] = rangoPeriodo();
-    const proy = filtroProyecto();
-    filasReporte = await fetchTodo('partes_diarios',
-      'id,fecha,n_reporte,turno,proyecto_id,equipo_codigo,operador_id,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km,viajes_menor_05km,disponibilidad,partida_numero,observacion',
-      q => { q = q.eq('estado', 'APROBADO').gte('fecha', ini).lte('fecha', fin).order('fecha').order('id');
-        if (proy !== null) q = q.eq('proyecto_id', proy);
-        return q; });
-    mensaje('msgReporte', filasReporte.length + ' partes aprobados en el periodo.', 'ok');
-    renderReporte();
+    filasReporteBase = await obtenerAprobados();
+    poblarFiltrosReporte();
+    aplicarFiltrosReporte();
+    mensaje('msgReporte', filasReporteBase.length + ' partes aprobados en el periodo' + (filasReporte.length !== filasReporteBase.length ? ' (' + filasReporte.length + ' con los filtros)' : '') + '.', 'ok');
   } catch (e) { mensaje('msgReporte', 'Error: ' + e.message, 'error'); }
 }
 
+async function cargarGraficos() {
+  mensaje('msgGraficos', 'Cargando...');
+  try {
+    filasReporteBase = await obtenerAprobados();
+    poblarFiltrosReporte();
+    aplicarFiltrosReporte();
+    mensaje('msgGraficos', '');
+  } catch (e) { mensaje('msgGraficos', 'Error: ' + e.message, 'error'); }
+}
+
+// Acumulado total del proyecto (todas las fechas, solo partes aprobados)
+async function actualizarAcumulado() {
+  const el = document.getElementById('acumulado');
+  if (!el) return;
+  const proy = filtroProyecto();
+  try {
+    const filas = await fetchTodo('partes_diarios', 'equipo_codigo,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km',
+      q => { q = q.eq('estado', 'APROBADO'); if (proy !== null) q = q.eq('proyecto_id', proy); return q; });
+    const hm = filas.filter(p => !esDeHM(p.equipo_codigo)).reduce((s, p) => s + hmDe(p), 0);
+    const gal = filas.reduce((s, p) => s + Number(p.combustible_gal || 0), 0);
+    const v1 = filas.reduce((s, p) => s + Number(p.viajes_mayor_1km || 0), 0);
+    const nombre = proy === null ? 'todos los proyectos' : ((catalogos.proyectoMap[proy] || {}).nombre || '');
+    el.innerHTML = '<b>Acumulado ' + escapar(nombre) + ':</b> ' + hm.toFixed(2) + ' HM · ' + gal.toFixed(2) + ' gal · ' + v1 + ' viajes &gt; 1 km';
+  } catch (e) { el.textContent = ''; }
+}
+
+// ---------- Gráficos (SVG, sin librerías externas) ----------
+function barrasH(datos, color) {
+  if (!datos.length) return '<p class="pie">Sin datos en el periodo.</p>';
+  const max = Math.max(...datos.map(d => d[1]), 1);
+  const fila = 30, izq = 150, ancho = 520, alto = datos.length * fila + 10;
+  const barras = datos.map((d, i) => {
+    const y = i * fila + 5, w = (d[1] / max) * (ancho - izq - 70);
+    return `<text x="0" y="${y + 18}" font-size="13" fill="#334155">${escapar(d[0])}</text>` +
+      `<rect x="${izq}" y="${y + 4}" width="${w.toFixed(1)}" height="18" rx="4" fill="${color}"/>` +
+      `<text x="${(izq + w + 6).toFixed(1)}" y="${y + 18}" font-size="12" font-weight="600" fill="#1e293b">${d[1].toFixed(2)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${ancho} ${alto}" width="100%" role="img">${barras}</svg>`;
+}
+
+function columnas(datos, color) {
+  if (!datos.length) return '<p class="pie">Sin datos en el periodo.</p>';
+  const W = 900, H = 260, pad = 30, base = H - 34;
+  const max = Math.max(...datos.map(d => d[1]), 1);
+  const sep = (W - pad * 2) / datos.length, bw = Math.max(Math.min(sep * 0.6, 40), 4);
+  const cols = datos.map((d, i) => {
+    const h = (d[1] / max) * (base - 26), x = pad + i * sep + (sep - bw) / 2, y = base - h;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"><title>${escapar(d[0])}: ${d[1].toFixed(2)}</title></rect>` +
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#334155">${d[1] ? d[1].toFixed(1) : ''}</text>` +
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="10" fill="#64748b">${escapar(d[0])}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}" stroke="#94a3b8"/>${cols}</svg>`;
+}
+
+function renderGraficos() {
+  const cont = document.getElementById('contenidoGraficos');
+  const rows = filasReporte;
+  const porGrupo = {}, porDia = {};
+  rows.forEach(p => {
+    const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+    porGrupo[g] = porGrupo[g] || { hm: 0, gal: 0, v1: 0 };
+    porGrupo[g].hm += esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
+    porGrupo[g].gal += Number(p.combustible_gal || 0);
+    porGrupo[g].v1 += Number(p.viajes_mayor_1km || 0);
+    porDia[p.fecha] = porDia[p.fecha] || { hm: 0, gal: 0 };
+    porDia[p.fecha].hm += esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
+    porDia[p.fecha].gal += Number(p.combustible_gal || 0);
+  });
+  const grupos = Object.keys(porGrupo).sort((a, b) => porGrupo[b].hm - porGrupo[a].hm);
+  const fechas = Object.keys(porDia).sort();
+  const sum = (arr, k) => arr.reduce((s, x) => s + x, 0);
+  const totHM = sum(grupos.map(g => porGrupo[g].hm), 0), totGal = sum(grupos.map(g => porGrupo[g].gal), 0), totV1 = sum(grupos.map(g => porGrupo[g].v1), 0);
+  cont.innerHTML = `
+    <div class="grid-graficos">
+      <div class="tarjeta ancho-2"><h3>Resumen del periodo: ${totHM.toFixed(2)} HM · ${totGal.toFixed(2)} gal · ${totV1} viajes &gt; 1 km</h3></div>
+      <div class="tarjeta"><h3>Horas máquina por grupo</h3>${barrasH(grupos.map(g => [g, porGrupo[g].hm]), '#1e6b3a')}</div>
+      <div class="tarjeta"><h3>Combustible por grupo (gal)</h3>${barrasH(grupos.map(g => [g, porGrupo[g].gal]), '#b45309')}</div>
+      <div class="tarjeta ancho-2"><h3>Avance diario de horas máquina (total ${totHM.toFixed(2)})</h3>${columnas(fechas.map(f => [fechaCorta(f), porDia[f].hm]), '#1e6b3a')}</div>
+      <div class="tarjeta ancho-2"><h3>Avance diario de combustible en gal (total ${totGal.toFixed(2)})</h3>${columnas(fechas.map(f => [fechaCorta(f), porDia[f].gal]), '#b45309')}</div>
+      <div class="tarjeta"><h3>Viajes &gt; 1 km por grupo</h3>${barrasH(grupos.map(g => [g, porGrupo[g].v1]), '#2563eb')}</div>
+    </div>`;
+}
+
+// ---------- Reportes ----------
 function grupoDe(codigo) { return (catalogos.equipoMap[codigo] || {}).grupo || ''; }
 function esDeHM(codigo) { return GRUPOS_SIN_HM.includes(grupoDe(codigo)); }
 
@@ -981,7 +1144,7 @@ function renderReporte() {
 
     filasExport = [cabG, ...filasG.map(r => r.map(c => c)), [], cabD, ...filasD];
     cont.innerHTML = `
-      <div class="tarjeta"><h3 style="margin:0 0 12px;font-size:16px;">Resumen por grupo</h3>${tablaGrupos}</div>
+      <details class="tarjeta resumen-plegable"><summary>Resumen por grupo (pulsa para ver u ocultar)</summary><div style="margin-top:10px;">${tablaGrupos}</div></details>
       <div class="tarjeta"><h3 style="margin:0 0 12px;font-size:16px;">Partes aprobados</h3>${tablaDetalle}</div>`;
   } else if (vistaOper === 'combustible') {
     kpis.classList.remove('oculto');
