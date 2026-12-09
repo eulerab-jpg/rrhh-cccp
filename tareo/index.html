@@ -1229,6 +1229,8 @@ async function vTareo(t) {
         pintar();
       };
       tb.onmouseover = e => {
+        // Si el botón ya no está presionado (se soltó fuera de la tabla o del iframe), termina el arrastre
+        if (e.buttons !== 1) dragging = false;
         if (!dragging || !anc) return;
         const td = e.target.closest('td.d.edit'); if (!td) return;
         sel = new Set(rango(anc, td.dataset.k));
@@ -1358,6 +1360,7 @@ async function vRoster(t) {
       start = { pid, d }; dragging = true; sel = new Set(celdasEntre(pid, d, pid, d)); marcarSel();
     };
     tbody.onmouseover = e => {
+      if (e.buttons !== 1) dragging = false;   // se soltó fuera de la tabla: no seguir seleccionando
       if (!dragging || !start) return;
       const td = e.target.closest('td.d.edit'); if (!td) return;
       sel = new Set(celdasEntre(start.pid, start.d, Number(td.dataset.p), td.dataset.d)); marcarSel();
