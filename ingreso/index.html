@@ -553,6 +553,15 @@ async function entrar() {
   mostrarMenu(mods);
 }
 
+// Vuelve al login si la sesión termina (salir, expiración o revocación)
+sb.auth.onAuthStateChange((evento) => {
+  if (evento === "SIGNED_OUT") {
+    usuario = null;
+    mostrar("pantallaLogin");
+    document.getElementById("barra").classList.add("oculto");
+  }
+});
+
 // ---------- Verificación en dos pasos (MFA con app autenticadora) ----------
 let mfaFactorId = null;
 
