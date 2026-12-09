@@ -1196,6 +1196,9 @@ async function vTareo(t) {
       }).join('');
       cuerpo += `<tr><td class="nom" title="${esc(p.dni)}">${esc(p.apellidos_nombres)}</td>${celdas}<td class="acum">${trab}</td><td class="acum">${dl}</td></tr>`;
     });
+    // Totales por día: cuántos trabajan (código con días trabajados) y cuántos están libres (descanso)
+    const pieTot = dias.map(d => { let t = 0, l = 0; lista.forEach(p => { const info = S.codMap[efectivo(key(p.id, d))]; if (info && Number(info.dia_trabajado) > 0) t++; if (info?.es_libre) l++; }); return { t, l }; });
+    const pie = lista.length ? `<tr class="tot"><td class="nom">TOTAL TRABAJAN</td>${pieTot.map(x => `<td class="acum">${x.t}</td>`).join('')}<td class="acum"></td><td class="acum"></td></tr><tr class="tot"><td class="nom">TOTAL LIBRES</td>${pieTot.map(x => `<td class="acum">${x.l}</td>`).join('')}<td class="acum"></td><td class="acum"></td></tr>` : '';
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
       ${editable ? `<div class="barra" style="margin-bottom:6px;align-items:center;height:40px;flex-wrap:nowrap;overflow:hidden">
@@ -1209,7 +1212,7 @@ async function vTareo(t) {
       </div>
       <div class="tkeys">Clic o arrastre selecciona · Shift+clic rango · Ctrl+clic suma · ↑↓←→ mover · letra asigna (A, N, M, D, I, P, F, V, C, X, R, T, L) · Supr borra · Esc cancela selección · cada día tiene su botón Guardar</div>` : ''}
       <div class="tabla-wrap"><table class="grilla" id="tTabla"><thead><tr><th class="nom">Trabajador (${lista.length})</th>${cab}<th class="acum" title="Días trabajados del mes hasta hoy">Trab.</th><th class="acum" title="Descansos libres del mes hasta hoy">DL</th></tr></thead>
-      <tbody>${cuerpo || `<tr><td colspan="${dias.length + 3}" class="carga">Sin días que mostrar.</td></tr>`}</tbody></table></div>`;
+      <tbody>${cuerpo || `<tr><td colspan="${dias.length + 3}" class="carga">Sin días que mostrar.</td></tr>`}${pie}</tbody></table></div>`;
 
     const wrapNuevo = document.querySelector('#tCont .tabla-wrap');
     if (wrapNuevo && posAnt) { wrapNuevo.scrollTop = posAnt.t; wrapNuevo.scrollLeft = posAnt.l; }
