@@ -814,6 +814,7 @@ function setVista(v) {
 // ---------- Control de correlativo de horómetro / kilometraje ----------
 // El horómetro inicial de un parte debe ser igual al final del parte anterior del mismo equipo (±0.01).
 const TOL_HOROMETRO = 0.01;
+const CONTROL_DESDE = '2026-12-01'; // partes anteriores no se marcan (historial importado)
 let alertasHorometro = {}; // id del parte -> { esperado, dif, justificado, comentario }
 
 function sinComentario(c) { return !c || /^(ninguno|ninguna|no|-|n\/a|\.)$/i.test(String(c).trim()); }
@@ -829,7 +830,7 @@ async function cargarControlHorometro() {
     lista.sort((a, b) => a.fecha.localeCompare(b.fecha) || ordenTurno(a.turno) - ordenTurno(b.turno) || a.id - b.id);
     for (let i = 1; i < lista.length; i++) {
       const dif = Number(lista[i].h_inicial) - Number(lista[i - 1].h_final);
-      if (Math.abs(dif) > TOL_HOROMETRO + 1e-9) {
+      if (lista[i].fecha >= CONTROL_DESDE && Math.abs(dif) > TOL_HOROMETRO + 1e-9) {
         alertas[lista[i].id] = { esperado: Number(lista[i - 1].h_final), dif, justificado: !sinComentario(lista[i].comentario_supervisor), comentario: lista[i].comentario_supervisor || '' };
       }
     }
