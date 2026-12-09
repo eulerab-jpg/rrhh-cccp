@@ -296,7 +296,6 @@
           </div>
         </div>
         <div class="etiqueta-rango" id="etiquetaRango"></div>
-        <div class="etiqueta-rango" id="acumulado" style="margin-left:auto;text-align:right;"></div>
       </div>
 
       <!-- Filtros compartidos de Reporte y Gráficos -->
@@ -790,7 +789,6 @@ function cambiarProyecto() { refrescarActual(); }
 function filtroProyecto() { const v = document.getElementById('selProyecto').value; return v === '' ? null : Number(v); }
 
 function refrescarActual() {
-  actualizarAcumulado();
   if (vistaOper === 'partes') cargarPartes();
   else if (vistaOper === 'graficos') cargarGraficos();
   else if (vistaOper === 'anulados') cargarAnulados();
@@ -1107,22 +1105,6 @@ async function cargarGraficos() {
   } catch (e) { mensaje('msgGraficos', 'Error: ' + e.message, 'error'); }
 }
 
-// Acumulado total del proyecto (todas las fechas, solo partes aprobados)
-async function actualizarAcumulado() {
-  const el = document.getElementById('acumulado');
-  if (!el) return;
-  const proy = filtroProyecto();
-  try {
-    const filas = await fetchTodo('partes_diarios', 'equipo_codigo,h_inicial,h_final,hm,combustible_gal,viajes_mayor_1km',
-      q => { q = q.eq('estado', 'APROBADO'); if (proy !== null) q = q.eq('proyecto_id', proy); return q; });
-    const hm = filas.filter(p => !esDeHM(p.equipo_codigo)).reduce((s, p) => s + hmDe(p), 0);
-    const gal = filas.reduce((s, p) => s + Number(p.combustible_gal || 0), 0);
-    const v1 = filas.reduce((s, p) => s + Number(p.viajes_mayor_1km || 0), 0);
-    const nombre = proy === null ? 'todos los proyectos' : ((catalogos.proyectoMap[proy] || {}).nombre || '');
-    el.innerHTML = '<b>Acumulado ' + escapar(nombre) + ':</b> ' + hm.toFixed(2) + ' HM · ' + gal.toFixed(2) + ' gal · ' + v1 + ' viajes &gt; 1 km';
-  } catch (e) { el.textContent = ''; }
-}
-
 // ---------- Gráficos (SVG, sin librerías externas) ----------
 function barrasH(datos, color) {
   if (!datos.length) return '<p class="pie">Sin datos en el periodo.</p>';
@@ -1176,7 +1158,10 @@ function renderReporte() {
     viajes: ['Viajes', 'Viajes por unidad, con partes aprobados.']
   };
   document.getElementById('tituloReporte').textContent = titulos[vistaOper][0];
-  document.getElementById('alertaReporte').innerHTML = (vistaOper === 'reporte' && sinCorrelativo(filasReporte)) ? '<div class="msg error">⚠ ' + sinCorrelativo(filasReporte) + ' parte(s) aprobados sin correlativo de horómetro. Revísalos con el parte físico antes de exportar.</div>' : '';
+  const sinCorr = filasReporte.filter(p => alertasHorometro[p.id] && !alertasHorometro[p.id].justificado);
+  document.getElementById('alertaReporte').innerHTML = (vistaOper === 'reporte' && sinCorr.length) ?
+    '<details open class="msg error" style="padding:8px 12px;"><summary style="cursor:pointer;font-weight:700;">⚠ ' + sinCorr.length + ' parte(s) aprobados sin correlativo de horómetro. Revísalos con el parte físico antes de exportar.</summary>' +
+    '<ul style="margin:8px 0 0 18px;padding:0;">' + sinCorr.map(p => { const a = alertasHorometro[p.id]; return '<li>' + fechaCorta(p.fecha) + ' · N° ' + escapar(p.n_reporte) + ' · ' + escapar(p.turno) + ' · <b>' + escapar(p.equipo_codigo) + '</b> · inicio ' + Number(p.h_inicial).toFixed(2) + ' · anterior ' + a.esperado.toFixed(2) + ' (dif ' + (a.dif > 0 ? '+' : '') + a.dif.toFixed(2) + ')</li>'; }).join('') + '</ul></details>' : '';
   document.getElementById('subtituloReporte').textContent = titulos[vistaOper][1] + ' Periodo: ' + etiquetaRango() + '.';
 
   // Estado por unidad: último parte aprobado del periodo
