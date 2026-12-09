@@ -413,8 +413,9 @@
         </select></div>
       <div><label>N° de fallas</label><input id="pFallas" type="number" min="0"></div>
       <div><label>Minutos de parada</label><input id="pParada" type="number" min="0"></div>
-      <div><label>N° de partida</label><input id="pPartida" type="number" min="0"></div>
-      <div class="ancho"><label>Trabajo / observación</label><input id="pObs"></div>
+      <div class="ancho"><label>Partida / trabajo ejecutado *</label>
+        <select id="pPartida"><option value="">— Elige la partida —</option></select></div>
+      <div class="ancho"><label>Observación</label><input id="pObs"></div>
       <div class="ancho"><label>Comentario del supervisor</label><input id="pComent"></div>
     </div>
     <div id="msgModal" class="msg"></div>
@@ -666,6 +667,11 @@ async function cargarCatalogos() {
   catalogos.personal = await fetchTodo('personal', 'id,apellidos_nombres', q => q.order('apellidos_nombres'));
   catalogos.personalMap = {};
   catalogos.personal.forEach(p => catalogos.personalMap[p.id] = p.apellidos_nombres);
+
+  // Partidas (mismo número que la lista «Trabajo ejecutado» de la app de operadores)
+  catalogos.partidas = (await fetchTodo('partidas', 'numero,descripcion,activo', q => q.order('numero'))).filter(p => p.activo !== false);
+  document.getElementById('pPartida').innerHTML = '<option value="">— Elige la partida —</option>' +
+    catalogos.partidas.map(p => `<option value="${p.numero}">${p.numero}. ${escapar(p.descripcion)}</option>`).join('');
 }
 
 function nombreProyecto(id) { const p = catalogos.proyectoMap[id]; return p ? p.nombre : ''; }
@@ -874,6 +880,8 @@ async function guardarParte() {
   if (!reg.fecha || reg.n_reporte == null || !reg.proyecto_id || !reg.equipo_codigo || !reg.operador_id || reg.h_inicial == null || reg.h_final == null) {
     mensaje('msgModal', 'Completa fecha, N° de reporte, proyecto, equipo, operador y horas.', 'error'); return;
   }
+  if (reg.partida_numero == null) { mensaje('msgModal', 'Elige la partida / trabajo ejecutado.', 'error'); return; }
+  if (reg.h_final < reg.h_inicial) { mensaje('msgModal', 'La hora final no puede ser menor que la inicial.', 'error'); return; }
   const { error } = idEditando
     ? await sb.from('partes_diarios').update(reg).eq('id', idEditando)
     : await sb.from('partes_diarios').insert({ ...reg, estado: 'PENDIENTE', registrado_por: usuario.email });
