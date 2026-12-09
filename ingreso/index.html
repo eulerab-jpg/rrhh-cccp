@@ -121,9 +121,9 @@
   .botones { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
   /* Tabla de partes compacta: debe caber en pantalla */
   #secPartes table th, #secPartes table td { padding:7px 7px; font-size:12.5px; }
-  #secPartes table th { white-space:normal; line-height:1.25; }
+  #secPartes table th { white-space:nowrap; line-height:1.1; font-size:11px; padding:5px 7px; }
   #secPartes td.wrap { white-space:normal; line-height:1.25; min-width:110px; }
-  #secPartes .tabla-wrap { overflow-x:hidden; }
+  #secPartes .tabla-wrap { overflow-x:auto; }
   #secPartes .acciones { flex-wrap:nowrap; }
   #secPartes .acciones button { padding:4px 7px; font-size:12px; }
   /* Pantalla de Operaciones más compacta: más espacio para verificar los registros */
@@ -139,7 +139,7 @@
   #secPartes .kpi b { font-size:18px; }
   #secPartes .tarjeta { padding:10px 12px; margin-bottom:0; }
   #secPartes .filtros { margin-bottom:6px; gap:8px; }
-  #secPartes .tabla-wrap { max-height:74vh; }
+  #secPartes .tabla-wrap { max-height:calc(100vh - 250px); }
   #secPartes .pie { margin:6px 0 0; }
   .filtros-reporte { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
   .resumen-plegable { margin-bottom:12px; }
@@ -333,9 +333,9 @@
           <div class="tabla-wrap">
             <table>
               <thead><tr>
-                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proy.</th><th>Equipo</th><th>Nombre del equipo</th><th>Operador</th>
-                <th>Horas (ini → fin)</th><th class="num">HM</th><th class="num">Viajes &gt; 1 km</th>
-                <th>Control horómetro</th><th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
+                <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proy.</th><th>Equipo</th><th>Nombre</th><th>Operador</th>
+                <th>Horas ini → fin</th><th class="num">HM</th><th class="num">Viajes &gt;1 km</th>
+                <th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
               </tr></thead>
               <tbody id="cuerpoPartes"></tbody>
             </table>
@@ -838,12 +838,11 @@ async function cargarControlHorometro() {
   alertasHorometro = alertas;
 }
 
-function celdaControl(p) {
+function notaHorometro(p) {
   const a = alertasHorometro[p.id];
-  if (!a) return '<span style="color:#15803d">✓ Correlativo</span>';
+  if (!a || a.justificado) return '';
   const dif = (a.dif > 0 ? '+' : '') + a.dif.toFixed(2);
-  if (a.justificado) return '<span class="badge" style="background:#e0e7ff;color:#3730a3">Justificado</span><br><small>' + escapar(a.comentario) + '</small>';
-  return '<span class="badge" style="background:#fee2e2;color:#991b1b">Sin correlativo</span><br><small>Inicio ' + Number(p.h_inicial).toFixed(2) + ' · anterior ' + a.esperado.toFixed(2) + ' (dif ' + dif + ')</small>';
+  return '<div style="color:#b91c1c;font-size:11.5px;font-weight:600;white-space:normal;">Sin correlativo: inicio ' + Number(p.h_inicial).toFixed(2) + ' · anterior ' + a.esperado.toFixed(2) + ' (dif ' + dif + ')</div>';
 }
 
 function sinCorrelativo(lista) { return lista.filter(p => alertasHorometro[p.id] && !alertasHorometro[p.id].justificado).length; }
@@ -913,9 +912,9 @@ function filtrarPartes() {
       <td>${escapar(codigoProyecto(p.proyecto_id))}</td><td><b>${escapar(p.equipo_codigo)}</b></td>
       <td class="wrap">${escapar((catalogos.equipoMap[p.equipo_codigo] || {}).nombre || '')}</td>
       <td class="wrap">${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
-      <td style="white-space:nowrap">${n1(p.h_inicial)} &rarr; ${n1(p.h_final)}</td><td class="num">${n1(hmDe(p))}</td>
+      <td style="white-space:nowrap">${n2(p.h_inicial)} &rarr; ${n2(p.h_final)}${notaHorometro(p)}</td><td class="num">${n1(hmDe(p))}</td>
       <td class="num">${p.viajes_mayor_1km ?? 0}</td>
-      <td>${celdaControl(p)}</td><td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
+      <td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
       <td class="no-imprimir"><div class="acciones">
         <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
         ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
