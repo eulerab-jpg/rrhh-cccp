@@ -329,12 +329,13 @@
             <div style="margin-left:auto;"><button class="btn" onclick="nuevoParte()">+ Nuevo parte</button></div>
           </div>
           <div id="msgPartes" class="msg"></div>
+          <div id="alertaHorometro"></div>
           <div class="tabla-wrap">
             <table>
               <thead><tr>
                 <th>Fecha</th><th>N° rep.</th><th>Turno</th><th>Proy.</th><th>Equipo</th><th>Nombre del equipo</th><th>Operador</th>
                 <th>Horas (ini → fin)</th><th class="num">HM</th><th class="num">Viajes &gt; 1 km</th>
-                <th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
+                <th>Control horómetro</th><th>Disponibilidad</th><th>Estado</th><th class="no-imprimir">Acciones</th>
               </tr></thead>
               <tbody id="cuerpoPartes"></tbody>
             </table>
@@ -379,6 +380,7 @@
           </div>
         </div>
         <div id="msgReporte" class="msg"></div>
+        <div id="alertaReporte"></div>
         <div id="kpisReporte" class="kpis"></div>
         <div id="contenidoReporte"></div>
       </div>
@@ -809,6 +811,42 @@ function setVista(v) {
 }
 
 // ---------- Partes diarios ----------
+// ---------- Control de correlativo de horómetro / kilometraje ----------
+// El horómetro inicial de un parte debe ser igual al final del parte anterior del mismo equipo (±0.01).
+const TOL_HOROMETRO = 0.01;
+let alertasHorometro = {}; // id del parte -> { esperado, dif, justificado, comentario }
+
+function sinComentario(c) { return !c || /^(ninguno|ninguna|no|-|n\/a|\.)$/i.test(String(c).trim()); }
+
+async function cargarControlHorometro() {
+  const todos = await fetchTodo('partes_diarios', 'id,fecha,turno,equipo_codigo,h_inicial,h_final,comentario_supervisor',
+    q => q.neq('estado', 'ANULADO').order('id'));
+  const porEquipo = {};
+  todos.forEach(p => { (porEquipo[p.equipo_codigo] = porEquipo[p.equipo_codigo] || []).push(p); });
+  const ordenTurno = t => (t === 'DIA' ? 0 : 1);
+  const alertas = {};
+  Object.values(porEquipo).forEach(lista => {
+    lista.sort((a, b) => a.fecha.localeCompare(b.fecha) || ordenTurno(a.turno) - ordenTurno(b.turno) || a.id - b.id);
+    for (let i = 1; i < lista.length; i++) {
+      const dif = Number(lista[i].h_inicial) - Number(lista[i - 1].h_final);
+      if (Math.abs(dif) > TOL_HOROMETRO + 1e-9) {
+        alertas[lista[i].id] = { esperado: Number(lista[i - 1].h_final), dif, justificado: !sinComentario(lista[i].comentario_supervisor), comentario: lista[i].comentario_supervisor || '' };
+      }
+    }
+  });
+  alertasHorometro = alertas;
+}
+
+function celdaControl(p) {
+  const a = alertasHorometro[p.id];
+  if (!a) return '<span style="color:#15803d">✓ Correlativo</span>';
+  const dif = (a.dif > 0 ? '+' : '') + a.dif.toFixed(2);
+  if (a.justificado) return '<span class="badge" style="background:#e0e7ff;color:#3730a3">Justificado</span><br><small>' + escapar(a.comentario) + '</small>';
+  return '<span class="badge" style="background:#fee2e2;color:#991b1b">Sin correlativo</span><br><small>Inicio ' + Number(p.h_inicial).toFixed(2) + ' · anterior ' + a.esperado.toFixed(2) + ' (dif ' + dif + ')</small>';
+}
+
+function sinCorrelativo(lista) { return lista.filter(p => alertasHorometro[p.id] && !alertasHorometro[p.id].justificado).length; }
+
 async function cargarPartes() {
   mensaje('msgPartes', 'Cargando...');
   try {
@@ -820,6 +858,7 @@ async function cargarPartes() {
         q = q.in('estado', ['PENDIENTE', 'VIGENTE']);
         return q; });
     mensaje('msgPartes', '');
+    await cargarControlHorometro();
     llenarFiltrosEquipo();
     renderKpisPartes();
     filtrarPartes();
@@ -865,6 +904,8 @@ function filtrarPartes() {
   const tipo = document.getElementById('fTipo').value;
   const lista = partesCache.filter(p => (!eq || p.equipo_codigo === eq) && (!tipo || grupoDe(p.equipo_codigo) === tipo));
   document.getElementById('conteoPartes').textContent = lista.length;
+  const pendHorom = sinCorrelativo(lista);
+  document.getElementById('alertaHorometro').innerHTML = pendHorom ? '<div class="msg error">⚠ ' + pendHorom + ' parte(s) no cuadran con el horómetro del parte anterior (tolerancia ±0.01). Revísalos con el parte físico: corrige el horómetro o escribe un comentario del supervisor.</div>' : '';
   document.getElementById('cuerpoPartes').innerHTML = lista.map(p => `
     <tr>
       <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
@@ -873,7 +914,7 @@ function filtrarPartes() {
       <td class="wrap">${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
       <td style="white-space:nowrap">${n1(p.h_inicial)} &rarr; ${n1(p.h_final)}</td><td class="num">${n1(hmDe(p))}</td>
       <td class="num">${p.viajes_mayor_1km ?? 0}</td>
-      <td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
+      <td>${celdaControl(p)}</td><td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
       <td class="no-imprimir"><div class="acciones">
         <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
         ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
@@ -1005,6 +1046,7 @@ let filasReporteBase = [];
 
 // Partes aprobados del periodo y proyecto (fuente común de Reporte y Gráficos)
 async function obtenerAprobados() {
+  await cargarControlHorometro();
   const [ini, fin] = rangoPeriodo();
   const proy = filtroProyecto();
   return fetchTodo('partes_diarios',
@@ -1134,6 +1176,7 @@ function renderReporte() {
     viajes: ['Viajes', 'Viajes por unidad, con partes aprobados.']
   };
   document.getElementById('tituloReporte').textContent = titulos[vistaOper][0];
+  document.getElementById('alertaReporte').innerHTML = (vistaOper === 'reporte' && sinCorrelativo(filasReporte)) ? '<div class="msg error">⚠ ' + sinCorrelativo(filasReporte) + ' parte(s) aprobados sin correlativo de horómetro. Revísalos con el parte físico antes de exportar.</div>' : '';
   document.getElementById('subtituloReporte').textContent = titulos[vistaOper][1] + ' Periodo: ' + etiquetaRango() + '.';
 
   // Estado por unidad: último parte aprobado del periodo
@@ -1178,8 +1221,8 @@ function renderReporte() {
     const det = [...filasReporte].sort((a, b) => b.fecha.localeCompare(a.fecha) || (a.id - b.id));
     const filasD = det.map(p => [fechaCorta(p.fecha), p.n_reporte, p.turno, codigoProyecto(p.proyecto_id), p.equipo_codigo,
       grupoDe(p.equipo_codigo), catalogos.personalMap[p.operador_id] || '', n2(esDeHM(p.equipo_codigo) ? 0 : hmDe(p)),
-      n2(p.combustible_gal), p.viajes_mayor_1km ?? 0, p.viajes_menor_05km ?? 0, DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad]);
-    const cabD = ['Fecha', 'N° rep.', 'Turno', 'Proyecto', 'Equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad'];
+      n2(p.combustible_gal), p.viajes_mayor_1km ?? 0, p.viajes_menor_05km ?? 0, DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad, alertasHorometro[p.id] ? (alertasHorometro[p.id].justificado ? 'Justificado' : 'Sin correlativo (dif ' + alertasHorometro[p.id].dif.toFixed(2) + ')') : 'OK']);
+    const cabD = ['Fecha', 'N° rep.', 'Turno', 'Proyecto', 'Equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad', 'Control horómetro'];
     const tablaDetalle = tablaHTML(cabD, filasD, [7, 8, 9, 10], false);
 
     filasExport = [cabG, ...filasG.map(r => r.map(c => c)), [], cabD, ...filasD];
