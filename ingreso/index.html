@@ -332,7 +332,7 @@
             <p class="subtitulo" id="subtituloReporte"></p>
           </div>
           <div class="botones no-imprimir" style="margin:0;">
-            <button class="btn-sec" onclick="exportarCSV()">Exportar CSV</button>
+            <button class="btn-sec" onclick="exportarExcel()">Exportar Excel</button>
             <button class="btn" onclick="window.print()">Imprimir / PDF</button>
           </div>
         </div>
@@ -1016,13 +1016,142 @@ function tablaHTML(cab, filas, numCols, totales) {
   return `<div class="tabla-wrap"><table>${thead}${tbody}${tfoot}</table></div>`;
 }
 
-function exportarCSV() {
-  if (!filasExport.length) return;
-  const txt = filasExport.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'reporte_' + vistaOper + '_' + periodo.fecha + '.csv';
-  a.click();
+// ---------- Exportar Excel: reporte diario oficial ----------
+// Solo sale cuando los partes del día están aprobados y el tareo del mes está validado por Administración.
+function celdaXls(v, clase) {
+  const t = (v === null || v === undefined) ? '' : escapar(String(v));
+  return `<td class="${clase || ''}">${t}</td>`;
+}
+function filaXls(valores, clases) {
+  return '<tr>' + valores.map((v, i) => celdaXls(v, clases && clases[i])).join('') + '</tr>';
+}
+
+async function exportarExcel() {
+  if (periodo.tipo !== 'dia') { mensaje('msgReporte', 'Para exportar, cambia el periodo a Día.', 'error'); return; }
+  const proy = filtroProyecto();
+  if (proy === null) { mensaje('msgReporte', 'Elige un proyecto para exportar.', 'error'); return; }
+  const fecha = periodo.fecha;
+  const mes = fecha.slice(0, 8) + '01';
+  mensaje('msgReporte', 'Verificando partes y tareo...');
+  try {
+    const pend = await sb.from('partes_diarios').select('id').eq('fecha', fecha).eq('proyecto_id', proy).in('estado', ['PENDIENTE', 'VIGENTE']).limit(1);
+    if (pend.error) throw pend.error;
+    if (pend.data.length) { mensaje('msgReporte', 'Aún hay partes sin aprobar en este día. Apruébalos y vuelve a exportar.', 'error'); return; }
+
+    const cier = await sb.from('cierres').select('periodo').eq('periodo', mes);
+    if (cier.error) throw cier.error;
+    if (!cier.data.length) { mensaje('msgReporte', 'El tareo de este mes aún no está validado por Administración.', 'error'); return; }
+
+    const partes = await fetchTodo('partes_diarios',
+      'id,n_reporte,turno,equipo_codigo,operador_id,hm,h_inicial,h_final,combustible_gal,viajes_mayor_1km,viajes_menor_05km,disponibilidad,observacion',
+      q => q.eq('estado', 'APROBADO').eq('fecha', fecha).eq('proyecto_id', proy).order('id'));
+    if (!partes.length) { mensaje('msgReporte', 'No hay partes aprobados en este día para este proyecto.', 'error'); return; }
+
+    const nro = await sb.rpc('numero_reporte_diario', { p_fecha: fecha, p_proyecto: proy, p_quien: usuario.email });
+    if (nro.error) throw nro.error;
+    const numero = 'N° ' + String(nro.data).padStart(3, '0');
+    const nombreProy = (catalogos.proyectoMap[proy] || {}).nombre || codigoProyecto(proy);
+
+    // Resumen por grupo (estado de cada unidad = su último parte del día)
+    const ultimo = {};
+    partes.forEach(p => { ultimo[p.equipo_codigo] = p; });
+    const grupos = {};
+    Object.values(ultimo).forEach(p => {
+      const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+      grupos[g] = grupos[g] || { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 };
+      const x = grupos[g]; x.u++;
+      if (p.disponibilidad === 'TOTALMENTE_OPERATIVO') x.op++;
+      if (p.disponibilidad === 'OPERATIVO_FALLAS_MENORES') x.f++;
+      if (p.disponibilidad === 'MANTENIMIENTO_FUERA_SERVICIO') x.m++;
+      if (p.disponibilidad === 'STAND_BY') x.s++;
+    });
+    partes.forEach(p => {
+      const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+      if (!grupos[g]) return;
+      grupos[g].gal += Number(p.combustible_gal || 0);
+      if (!esDeHM(p.equipo_codigo)) grupos[g].hm += hmDe(p);
+    });
+    const gruposOrd = Object.keys(grupos).sort();
+    const totG = gruposOrd.reduce((t, g) => { const x = grupos[g]; t.u += x.u; t.op += x.op; t.f += x.f; t.m += x.m; t.s += x.s; t.hm += x.hm; t.gal += x.gal; return t; },
+      { u: 0, op: 0, f: 0, m: 0, s: 0, hm: 0, gal: 0 });
+
+    // Detalle de partes aprobados (numeración correlativa)
+    let totHM = 0, totGal = 0, tot1 = 0, tot05 = 0;
+    const filasDet = partes.map((p, i) => {
+      const hm = esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
+      totHM += hm; totGal += Number(p.combustible_gal || 0);
+      tot1 += Number(p.viajes_mayor_1km || 0); tot05 += Number(p.viajes_menor_05km || 0);
+      return filaXls([
+        i + 1, p.n_reporte, p.turno, p.equipo_codigo, (catalogos.equipoMap[p.equipo_codigo] || {}).nombre || '',
+        grupoDe(p.equipo_codigo), catalogos.personalMap[p.operador_id] || '', hm.toFixed(1),
+        Number(p.combustible_gal || 0).toFixed(1), p.viajes_mayor_1km ?? '', p.viajes_menor_05km ?? '',
+        DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad, p.observacion || ''
+      ], ['c', 'c', 'c', 'c', '', '', '', 'n1', 'n1', 'n0', 'n0', '', '']);
+    }).join('');
+
+    const ancho = 13;
+    const bloque = (titulo) => `<tr><td colspan="${ancho}" class="seccion">${titulo}</td></tr>`;
+    const cabG = ['Grupo', 'Unidades', 'Operativas', 'Con fallas', 'Mantenimiento', 'Stand by', 'HM', 'Combustible (gal)'];
+    const filasG = gruposOrd.map(g => { const x = grupos[g];
+      return filaXls([g, x.u, x.op, x.f, x.m, x.s, x.hm.toFixed(1), x.gal.toFixed(1)], ['', 'c', 'c', 'c', 'c', 'c', 'n1', 'n1']); }).join('');
+    const totalG = filaXls(['TOTAL', totG.u, totG.op, totG.f, totG.m, totG.s, totG.hm.toFixed(1), totG.gal.toFixed(1)], ['tot', 'c tot', 'c tot', 'c tot', 'c tot', 'c tot', 'n1 tot', 'n1 tot']);
+
+    const cabD = ['N°', 'N° rep.', 'Turno', 'Equipo', 'Nombre del equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad', 'Observaciones'];
+    const totalD = filaXls(['', '', '', 'TOTAL', '', '', '', totHM.toFixed(1), totGal.toFixed(1), tot1, tot05, '', ''],
+      ['tot', 'tot', 'tot', 'tot', 'tot', 'tot', 'tot', 'n1 tot', 'n1 tot', 'n0 tot', 'n0 tot', 'tot', 'tot']);
+
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Reporte diario ${numero}</title>
+<style>
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #94a3b8; padding: 4px 6px; font-family: Arial, sans-serif; font-size: 10pt; vertical-align: middle; }
+  th { background: #1e6b3a; color: #ffffff; font-weight: bold; text-align: center; }
+  .titulo { font-size: 15pt; font-weight: bold; text-align: center; color: #1e6b3a; border: none; }
+  .subtitulo { font-size: 11pt; font-weight: bold; text-align: center; border: none; }
+  .datos { border: none; font-size: 10pt; }
+  .seccion { background: #dcefe3; font-weight: bold; color: #1e6b3a; font-size: 11pt; }
+  .c { text-align: center; }
+  .n1 { mso-number-format: "0.0"; text-align: right; }
+  .n0 { mso-number-format: "0"; text-align: right; }
+  .tot { font-weight: bold; background: #f1f5f9; }
+  .vacio { height: 22px; }
+</style></head>
+<body>
+<table>
+  <tr><td colspan="${ancho}" class="titulo">CONSORCIO COBRIZA CORIS – PAMPALCA</td></tr>
+  <tr><td colspan="${ancho}" class="subtitulo">REPORTE DIARIO DE EQUIPOS</td></tr>
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  <tr><td colspan="4" class="datos"><b>N°:</b> ${numero}</td><td colspan="4" class="datos"><b>Fecha:</b> ${fechaCorta(fecha)}</td><td colspan="5" class="datos"><b>Proyecto:</b> ${escapar(nombreProy)}</td></tr>
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  ${bloque('1. RESUMEN POR GRUPO')}
+  <tr>${cabG.map(c => `<th>${c}</th>`).join('')}</tr>
+  ${filasG}
+  ${totalG}
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  ${bloque('2. DETALLE DE PARTES APROBADOS')}
+  <tr>${cabD.map(c => `<th>${c}</th>`).join('')}</tr>
+  ${filasDet}
+  ${totalD}
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  ${bloque('3. HECHOS RELEVANTES')}
+  <tr><td colspan="${ancho}" class="vacio"></td></tr>
+  <tr><td colspan="${ancho}" class="vacio"></td></tr>
+  <tr><td colspan="${ancho}" class="vacio"></td></tr>
+  <tr><td colspan="${ancho}" class="datos"></td></tr>
+  ${bloque('4. REGISTRO FOTOGRÁFICO')}
+  <tr><td colspan="${ancho}" class="vacio"></td></tr>
+  <tr><td colspan="${ancho}" class="vacio"></td></tr>
+</table>
+</body></html>`;
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8' }));
+    a.download = 'Reporte_diario_' + String(nro.data).padStart(3, '0') + '_' + fecha + '.xls';
+    a.click();
+    mensaje('msgReporte', 'Excel generado: ' + numero + ' (' + partes.length + ' partes).', 'ok');
+  } catch (e) {
+    mensaje('msgReporte', 'Error al exportar: ' + (e.message || e), 'error');
+  }
 }
 
 // ---------- Maestro de equipos ----------
