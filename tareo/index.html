@@ -1213,6 +1213,8 @@ async function vTareo(t) {
         const td = e.target.closest('td.d.edit'); if (!td) return;
         // Quita el foco de filtros o buscador: si no, las teclas (letras, Supr) se escriben allí y no en la tabla
         if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        // Dentro del iframe del hub, preventDefault() impide que el iframe reciba el foco y las teclas se van al hub
+        window.focus();
         e.preventDefault();
         const k = td.dataset.k;
         const [pid, d] = k.split('|');
@@ -1345,6 +1347,7 @@ async function vRoster(t) {
     tbody.onmousedown = e => {
       if (!modoSel) return;
       const td = e.target.closest('td.d.edit'); if (!td) return;
+      window.focus();   // ver nota en la vista de tareo: el foco debe quedar en el iframe
       e.preventDefault();
       const pid = Number(td.dataset.p), d = td.dataset.d;
       if (e.ctrlKey || e.metaKey) { const k = key(pid, d); sel.has(k) ? sel.delete(k) : sel.add(k); marcarSel(); return; }
