@@ -106,6 +106,7 @@ button.cargando{opacity:.75;cursor:wait}
 .tkeys{font-size:12px;color:var(--suave);margin:2px 0 8px}
 .grilla td.d.tpend{outline:2px solid #f59e0b;outline-offset:-2px}
 .grilla td.d.act{box-shadow:inset 0 0 0 2px #2563eb}
+.tabla-wrap{scroll-padding-top:40px}   /* la celda activa no queda tapada por el encabezado fijo */
 .grilla .tSave{font-size:10px;padding:1px 4px;margin-top:2px}
 .selbar .cods button{padding:3px 8px;font-size:12px;font-weight:600;color:#fff;border:none;border-radius:5px}
 /* modal */
@@ -1227,6 +1228,7 @@ async function vTareo(t) {
         else if (e.shiftKey && anc) sel = new Set(rango(anc, k));
         else { sel = new Set([k]); anc = k; dragging = true; }
         pintar();
+        $('#tTabla td.act')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       };
       tb.onmouseover = e => {
         // Si el botón ya no está presionado (se soltó fuera de la tabla o del iframe), termina el arrastre
