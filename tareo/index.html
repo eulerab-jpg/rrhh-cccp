@@ -108,6 +108,7 @@ button.cargando{opacity:.75;cursor:wait}
 .grilla td.d.act{box-shadow:inset 0 0 0 2px #2563eb}
 .tabla-wrap{scroll-padding-top:40px}   /* la celda activa no queda tapada por el encabezado fijo */
 .grilla .tSave{font-size:10px;padding:1px 4px;margin-top:2px}
+#tTabla thead th{height:58px;box-sizing:border-box;vertical-align:middle}   /* altura fija: el botón Guardar del día no empuja la tabla */
 .selbar .cods button{padding:3px 8px;font-size:12px;font-weight:600;color:#fff;border:none;border-radius:5px}
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:100;overflow:auto}
@@ -1197,7 +1198,7 @@ async function vTareo(t) {
     });
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
-      ${editable ? `<div class="barra" style="margin-bottom:6px;align-items:center">
+      ${editable ? `<div class="barra" style="margin-bottom:6px;align-items:center;height:40px;flex-wrap:nowrap;overflow:hidden">
         <span style="font-size:13px;min-width:210px">${sel.size ? `<b>${sel.size}</b> celda${sel.size === 1 ? '' : 's'} seleccionada${sel.size === 1 ? '' : 's'}` : 'Sin selección: la letra o el botón afecta la celda activa'}</span>
         ${[['A', 'A'], ['DL', 'D']].map(([cod, tecla]) => S.codMap[cod] ? `<button type="button" class="tcod rap" data-c="${cod}" style="--c:${S.codMap[cod].color}" title="Atajo: tecla ${tecla} · ${esc(S.codMap[cod].descripcion)}">${cod} <small>${tecla}</small></button>` : '').join('')}
         <div class="sep"></div>
@@ -1228,7 +1229,6 @@ async function vTareo(t) {
         else if (e.shiftKey && anc) sel = new Set(rango(anc, k));
         else { sel = new Set([k]); anc = k; dragging = true; }
         pintar();
-        $('#tTabla td.act')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       };
       tb.onmouseover = e => {
         // Si el botón ya no está presionado (se soltó fuera de la tabla o del iframe), termina el arrastre
