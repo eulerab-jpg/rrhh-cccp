@@ -1039,7 +1039,13 @@ function filtrar(lista, fecha) {
 /* ---------------- datos de roster y saldos ---------------- */
 async function traerRoster(desde, hasta) {
   const filas = await traerTodo(() => sb.from('v_roster').select('personal_id,fecha,codigo,codigo_programado,codigo_tareo,fuente,proyecto_id').gte('fecha', desde).lte('fecha', hasta).order('fecha'));
-  const m = {}; filas.forEach(r => m[r.personal_id + '|' + r.fecha] = r); return m;
+  // Regla: hasta hoy cuenta solo el tareo realizado; desde mañana, la programación (y el tareo si ya existe).
+  const h = hoy(), m = {};
+  filas.forEach(r => {
+    if (r.fecha <= h) { if (!r.codigo_tareo) return; r = { ...r, codigo: r.codigo_tareo, codigo_programado: null, fuente: 'TAREO' }; }
+    m[r.personal_id + '|' + r.fecha] = r;
+  });
+  return m;
 }
 async function calcularSaldos(desde) {
   const h = hoy();
