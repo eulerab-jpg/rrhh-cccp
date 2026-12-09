@@ -107,6 +107,10 @@ button.cargando{opacity:.75;cursor:wait}
 .grilla td.d.tpend{outline:2px solid #f59e0b;outline-offset:-2px}
 .grilla td.d.act{box-shadow:inset 0 0 0 2px #2563eb}
 .tabla-wrap{scroll-padding-top:40px}
+.plegable{margin:4px 0}
+.plegable>summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 2px;list-style:revert;color:#374151}
+.plegable>summary.rd-fecha{font-weight:700;margin-bottom:4px}
+#tCont .tabla-wrap{max-height:calc(100vh - 210px);min-height:240px}
 .resumen-dia{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;margin:6px 0}
 .rd-fecha{font-weight:700;font-size:13px;margin-bottom:6px}
 .rd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
@@ -1114,12 +1118,12 @@ async function vTareo(t) {
   const hasta = finM < h ? finM : h;                  // solo hasta hoy
   const dias = []; for (let d = desde; d <= hasta; d = addDias(d, 1)) dias.push(d);
   $('#view').innerHTML = `
-    <div class="barra">
+    <details class="plegable" open><summary>Filtros y exportación</summary><div class="barra">
       <div><label>Mes</label><input type="month" id="tMes" value="${ym}"></div>
       ${htmlFiltros()}
       <div><label>Día a exportar</label><input type="date" id="tDia" value="${h}" max="${h}"></div>
       <div><button type="button" id="tExcel" title="Descarga en Excel el personal en guardia del día elegido (respeta los filtros)">Exportar Excel</button></div>
-    </div>
+    </div></details>
     <div id="tCont"><div class="carga">Cargando…</div></div>`;
   $('#tMes').onchange = e => { S.tMes = e.target.value; vTareo(); };
   $('#tDia').onchange = () => pintar();   // el resumen sigue al día elegido
@@ -1218,8 +1222,8 @@ async function vTareo(t) {
     const libres = Object.keys(conteo).filter(k => S.codMap[k]?.es_libre).reduce((s, k) => s + conteo[k], 0);
     const otros = Object.keys(conteo).filter(k => !(Number(S.codMap[k]?.dia_trabajado) > 0) && !S.codMap[k]?.es_libre);
     const tarjeta = (titulo, valor, extra = '') => `<div class="rd-card"><div class="rd-t">${titulo}</div><div class="rd-v">${valor}</div>${extra}</div>`;
-    const resumenHtml = lista.length ? `<div class="resumen-dia">
-      <div class="rd-fecha">Resumen del ${fmtF(diaRes)} · ${lista.length} personas</div>
+    const resAbierto = S.uiResumen !== false;
+    const resumenHtml = lista.length ? `<details class="plegable resumen-dia" ${resAbierto ? 'open' : ''}><summary class="rd-fecha">Resumen del ${fmtF(diaRes)} · ${lista.length} personas</summary>
       <div class="rd-grid">
         ${tarjeta('Trabajan', trabajan, `<div class="rd-sub">día ${cant('A')} · noche ${cant('An')} · cond. ${cant('AC')} · medio ${cant('MD')}</div>`)}
         ${tarjeta('Tareo día (A)', cant('A'))}
@@ -1230,7 +1234,7 @@ async function vTareo(t) {
       </div>
       ${otros.length ? `<div class="rd-otros">Otros: ${otros.map(k => `<b>${k}</b> ${cant(k)}`).join(' · ')}</div>` : ''}
       <div class="rd-chk">Control: trabajan ${trabajan} + libres ${libres} + otros ${otros.reduce((s, k) => s + cant(k), 0)} + sin tareo ${sinTareo} = ${trabajan + libres + otros.reduce((s, k) => s + cant(k), 0) + sinTareo} de ${lista.length}</div>
-    </div>` : '';
+    </details>` : '';
     const pie = lista.length ? `<tr class="tot"><td class="nom">TOTAL TRABAJAN</td>${pieTot.map(x => `<td class="acum">${x.t}</td>`).join('')}<td class="acum"></td><td class="acum"></td></tr><tr class="tot"><td class="nom">TOTAL LIBRES</td>${pieTot.map(x => `<td class="acum">${x.l}</td>`).join('')}<td class="acum"></td><td class="acum"></td></tr>` : '';
     $('#tCont').innerHTML = `
       ${cerrado ? '<div class="aviso">Este mes está cerrado. Solo el residente puede reabrirlo desde Exportar OCP.</div>' : ''}
@@ -1275,6 +1279,7 @@ async function vTareo(t) {
         tb.querySelectorAll('td.d').forEach(x => x.classList.toggle('sel', sel.has(x.dataset.k)));
       };
       $('#tCont').querySelectorAll('.tSave').forEach(b => b.onclick = () => guardarDias([b.dataset.d]));
+      $('#tCont details.resumen-dia')?.addEventListener('toggle', e => { S.uiResumen = e.target.open; });
       $('#tCont').querySelectorAll('.tcod').forEach(b => b.onclick = () => { cambiarCod(objetivo(), b.dataset.c); pintar(); });
       $('#tGuardarTodo').onclick = () => guardarDias(diasPend());
     }
