@@ -1199,6 +1199,8 @@ async function vTareo(t) {
     if (editable && tb) {
       tb.onmousedown = e => {
         const td = e.target.closest('td.d.edit'); if (!td) return;
+        // Quita el foco de filtros o buscador: si no, las teclas (letras, Supr) se escriben allí y no en la tabla
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
         e.preventDefault();
         const k = td.dataset.k;
         const [pid, d] = k.split('|');
