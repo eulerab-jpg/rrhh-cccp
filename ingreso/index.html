@@ -1151,26 +1151,63 @@ function barrasH(datos, color) {
 
 function renderGraficos() {
   const cont = document.getElementById('contenidoGraficos');
-  const porGrupo = {};
+  const porGrupo = {}, porEquipo = {};
+  let galHM = 0, galKM = 0, hmTotalG = 0, kmTotalG = 0;
   filasReporte.forEach(p => {
-    const g = grupoDe(p.equipo_codigo) || 'SIN GRUPO';
+    const cod = p.equipo_codigo, g = grupoDe(cod) || 'SIN GRUPO', esKm = esDeHM(cod);
+    const gal = Number(p.combustible_gal || 0);
     porGrupo[g] = porGrupo[g] || { hm: 0, gal: 0, viajes: 0 };
-    porGrupo[g].hm += esDeHM(p.equipo_codigo) ? 0 : hmDe(p);
-    porGrupo[g].gal += Number(p.combustible_gal || 0);
+    porGrupo[g].gal += gal;
     porGrupo[g].viajes += Number(p.viajes_mayor_1km || 0) + Number(p.viajes_menor_05km || 0);
+    porEquipo[cod] = porEquipo[cod] || { grupo: g, esKm, gal: 0, hm: 0, km: 0 };
+    porEquipo[cod].gal += gal;
+    if (esKm) { const km = hmDe(p); porEquipo[cod].km += km; kmTotalG += km; galKM += gal; }
+    else { const hm = hmDe(p); porEquipo[cod].hm += hm; porGrupo[g].hm += hm; hmTotalG += hm; galHM += gal; }
   });
   const esApoyo = g => GRUPOS_SIN_HM.includes(g);
   const principales = Object.keys(porGrupo).filter(g => !esApoyo(g)).sort((a, b) => porGrupo[b].hm - porGrupo[a].hm);
   const apoyo = Object.keys(porGrupo).filter(esApoyo).sort((a, b) => porGrupo[b].viajes - porGrupo[a].viajes);
   const porGal = Object.keys(porGrupo).sort((a, b) => porGrupo[b].gal - porGrupo[a].gal);
   const totHM = principales.reduce((s, g) => s + porGrupo[g].hm, 0);
-  const totGal = Object.keys(porGrupo).reduce((s, g) => s + porGrupo[g].gal, 0);
+  const totGal = galHM + galKM;
   const totViajes = apoyo.reduce((s, g) => s + porGrupo[g].viajes, 0);
+  const ratioHMglobal = galHM > 0 ? hmTotalG / galHM : null;
+  const ratioKMglobal = kmTotalG > 0 ? galKM / kmTotalG : null;
+
+  // ---- Control de combustible por equipo, con ratio de consumo según su unidad de medida ----
+  // Cisternas, minibús y camioneta se registran en km (ratio: gal/km). El resto, en HM (ratio: HM/gal).
+  const filasComb = Object.keys(porEquipo).sort((a, b) => porEquipo[a].grupo.localeCompare(porEquipo[b].grupo) || a.localeCompare(b)).map(cod => {
+    const e = porEquipo[cod];
+    const base = e.esKm ? e.km : e.hm;
+    const ratio = e.esKm ? (base > 0 ? e.gal / base : null) : (e.gal > 0 ? base / e.gal : null);
+    return { cod, grupo: e.grupo, esKm: e.esKm, base, gal: e.gal, ratio };
+  });
+  const cabComb = ['Equipo', 'Grupo', 'Unidad', 'HM / Km recorridos', 'Combustible (gal)', 'Ratio de consumo'];
+  const filasCombTxt = filasComb.map(f => [f.cod, f.grupo, f.esKm ? 'Km' : 'HM', n2(f.base), n2(f.gal),
+    f.ratio == null ? '-' : (f.esKm ? f.ratio.toFixed(3) + ' gal/km' : f.ratio.toFixed(2) + ' HM/gal')]);
+  const tablaComb = tablaHTML(cabComb, filasCombTxt, [3, 4, 5], false);
+
+  const ratiosHM = filasComb.filter(f => !f.esKm && f.ratio != null).sort((a, b) => b.ratio - a.ratio);
+  const ratiosKM = filasComb.filter(f => f.esKm && f.ratio != null).sort((a, b) => b.ratio - a.ratio);
+
   cont.innerHTML = `
+    <div class="kpis">
+      <div class="kpi azul"><small>Combustible total</small><b>${totGal.toFixed(2)} gal</b></div>
+      <div class="kpi"><small>Horas máquina</small><b>${totHM.toFixed(2)} HM</b></div>
+      <div class="kpi gris"><small>Km recorridos (apoyo)</small><b>${kmTotalG.toFixed(1)} km</b></div>
+      <div class="kpi ambar"><small>Ratio promedio HM/gal</small><b>${ratioHMglobal != null ? ratioHMglobal.toFixed(2) : '-'}</b></div>
+      <div class="kpi ambar"><small>Ratio promedio gal/km</small><b>${ratioKMglobal != null ? ratioKMglobal.toFixed(3) : '-'}</b></div>
+    </div>
     <div class="grid-graficos">
-      <div class="tarjeta ancho-2"><h3>Total del periodo: ${totHM.toFixed(2)} HM · ${totGal.toFixed(2)} gal · ${totViajes} viajes de equipos de apoyo</h3></div>
+      <div class="tarjeta ancho-2">
+        <h3>Control de combustible por equipo</h3>
+        <p class="pie" style="margin:-6px 0 10px;">Cisternas, minibús y camioneta se miden en km (ratio gal/km). El resto se mide en HM (ratio HM/gal, a más alto, más eficiente).</p>
+        ${tablaComb}
+      </div>
       <div class="tarjeta"><h3>Horas máquina por grupo</h3>${barrasH(principales.map(g => [g, porGrupo[g].hm]), '#1e6b3a')}</div>
       <div class="tarjeta"><h3>Combustible por grupo (gal)</h3>${barrasH(porGal.map(g => [g, porGrupo[g].gal]), '#b45309')}</div>
+      <div class="tarjeta"><h3>Ratio de consumo (HM/gal) por equipo</h3>${barrasH(ratiosHM.map(f => [f.cod, f.ratio]), '#1e6b3a')}</div>
+      <div class="tarjeta"><h3>Ratio de consumo (gal/km) por equipo de apoyo</h3>${barrasH(ratiosKM.map(f => [f.cod, f.ratio]), '#b45309')}</div>
       <div class="tarjeta ancho-2"><h3>Equipos de apoyo: viajes (camioneta, minibús, cisternas)</h3>${barrasH(apoyo.map(g => [g, porGrupo[g].viajes]), '#2563eb')}</div>
     </div>`;
 }
