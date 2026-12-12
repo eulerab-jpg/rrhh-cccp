@@ -1060,6 +1060,10 @@ async function guardarParte() {
   }
   if (reg.partida_numero == null) { mensaje('msgModal', 'Elige la partida / trabajo ejecutado.', 'error'); return; }
   if (reg.h_final < reg.h_inicial) { mensaje('msgModal', 'La hora final no puede ser menor que la inicial.', 'error'); return; }
+  const repetido = await sb.from('partes_diarios').select('id').eq('fecha', reg.fecha).eq('equipo_codigo', reg.equipo_codigo)
+    .eq('n_reporte', reg.n_reporte).neq('estado', 'ANULADO').neq('id', idEditando ?? -1).limit(1);
+  if (repetido.error) { mensaje('msgModal', 'No se pudo validar: ' + repetido.error.message, 'error'); return; }
+  if (repetido.data.length) { mensaje('msgModal', 'Ya existe un parte del equipo ' + reg.equipo_codigo + ' con el N° ' + reg.n_reporte + ' en esa fecha.', 'error'); return; }
   const { error } = idEditando
     ? await sb.from('partes_diarios').update(reg).eq('id', idEditando)
     : await sb.from('partes_diarios').insert({ ...reg, estado: 'PENDIENTE', registrado_por: usuario.email });
