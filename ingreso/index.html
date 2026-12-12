@@ -444,6 +444,7 @@
               <div><label>Año</label><input id="fAnio" type="number"></div>
               <div><label>Proveedor</label><select id="fProveedor"><option value="">(ninguno / propio)</option><option>ECOSE</option><option>ECOPASEM</option><option>TERCEROS</option></select></div>
               <div><label>Razón social</label><input id="fRazon"></div>
+              <div><label>RUC</label><input id="fRuc" inputmode="numeric" maxlength="11"></div>
               <div><label style="display:flex;gap:8px;align-items:center;margin-top:24px;"><input type="checkbox" id="fEnOper" style="width:auto;"> En operación</label></div>
               <div><label style="display:flex;gap:8px;align-items:center;margin-top:24px;"><input type="checkbox" id="fActivo" style="width:auto;"> Activo</label></div>
             </div>
@@ -1507,7 +1508,12 @@ async function exportarResumenHM() {
     if (!codigos.length) { mensaje('msgReporte', 'No hay partes aprobados de equipos de HM en ' + etiquetaRango() + ' con los filtros actuales.', 'error'); return; }
 
     const wb = new ExcelJS.Workbook();
-    codigos.forEach(c => hojaResumenHM(wb, c, proyecto, partes.filter(p => p.equipo_codigo === c), iniExt, finExt, iniMes));
+    let logoImageId = null;
+    try {
+      const logoBuf = await (await fetch('assets/logo-cccp.jpg')).arrayBuffer();
+      logoImageId = wb.addImage({ buffer: logoBuf, extension: 'jpeg' });
+    } catch (e) { /* sin logo disponible: se deja el texto "CCCP" */ }
+    codigos.forEach(c => hojaResumenHM(wb, c, proyecto, partes.filter(p => p.equipo_codigo === c), iniExt, finExt, iniMes, logoImageId));
 
     const buffer = await wb.xlsx.writeBuffer();
     const a = document.createElement('a');
@@ -1520,7 +1526,7 @@ async function exportarResumenHM() {
   }
 }
 
-function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes) {
+function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, logoImageId) {
   const eqInfo = catalogos.equipoMap[codigo] || {};
   const nombreHoja = codigo.replace(/[\\/?*[\]:]/g, '-').slice(0, 31);
   const ws = wb.addWorksheet(nombreHoja);
@@ -1534,8 +1540,11 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes) {
     opts = opts || {};
     const c = ws.getCell(addr);
     c.value = value;
-    if (opts.bold || opts.header) c.font = { bold: true, size: opts.size || 11, color: opts.header ? { argb: 'FFFFFFFF' } : undefined };
-    if (opts.header) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEADER_FILL } };
+    const negrita = opts.bold || opts.header;
+    const colorFuente = opts.header ? 'FFFFFFFF' : opts.fontColor;
+    if (negrita || colorFuente) c.font = { bold: !!negrita, size: opts.size || 11, color: colorFuente ? { argb: colorFuente } : undefined };
+    const relleno = opts.header ? HEADER_FILL : opts.fill;
+    if (relleno) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: relleno } };
     c.alignment = { horizontal: opts.align || null, vertical: 'middle', wrapText: !!opts.wrap };
     if (opts.numFmt) c.numFmt = opts.numFmt;
     if (opts.border !== false) {
@@ -1546,8 +1555,10 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes) {
   }
 
   // ---- Encabezado SIG / datos del proyecto y del equipo ----
-  ws.mergeCells('A1:A4'); set('A1', 'CCCP', { align: 'center', bold: true });
-  ws.mergeCells('B1:L1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, align: 'center' });
+  ws.mergeCells('A1:A4');
+  if (logoImageId != null) ws.addImage(logoImageId, { tl: { col: 0, row: 0 }, ext: { width: 150, height: 87 } });
+  else set('A1', 'CCCP', { align: 'center', bold: true });
+  ws.mergeCells('B1:L1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, align: 'center', fill: 'FF38761D', fontColor: 'FFFFFFFF' });
   ws.mergeCells('M1:N1'); set('M1', 'UNIDAD MINERA COBRIZA', { bold: true, align: 'center' });
   ws.mergeCells('B2:L4'); set('B2', 'REPORTE DE HORAS NETAS DE OPERACIÓN POR EQUIPO', { bold: true, size: 14, align: 'center', wrap: true });
   set('M2', 'Código', { bold: true, align: 'center' }); set('N2', 'REP-PRO-03', { bold: true, align: 'center' });
@@ -1555,26 +1566,26 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes) {
   set('M4', 'Página', { bold: true, align: 'center' }); set('N4', '1 de 1', { align: 'center' });
 
   ws.mergeCells('B6:L6');
-  set('A6', 'PROYECTO', { bold: true }); set('B6', ': ' + (proyecto ? proyecto.nombre : ''));
-  set('M6', 'CÓD. EQUIPO', { bold: true }); set('N6', codigo, { align: 'center' });
+  set('A6', 'PROYECTO'); set('B6', ': ' + (proyecto ? proyecto.nombre : ''), { bold: true });
+  set('M6', 'CÓD. EQUIPO'); set('N6', codigo, { align: 'center', bold: true });
 
-  set('A7', 'RAZÓN SOCIAL', { bold: true }); set('B7', ': ' + (eqInfo.razon_social || eqInfo.proveedor || ''));
-  set('M7', 'EQUIPO', { bold: true }); set('N7', ': ' + (eqInfo.nombre || ''));
+  set('A7', 'RAZÓN SOCIAL'); set('B7', ': ' + (eqInfo.razon_social || eqInfo.proveedor || ''), { bold: true });
+  set('M7', 'EQUIPO'); set('N7', ': ' + (eqInfo.nombre || ''), { bold: true });
 
   ws.mergeCells('B8:C8');
-  set('A8', 'RUC N°', { bold: true }); set('B8', ': ' + (eqInfo.ruc || ''));
-  set('M8', 'MARCA', { bold: true }); set('N8', ': ' + (eqInfo.marca || ''));
+  set('A8', 'RUC N°'); set('B8', ': ' + (eqInfo.ruc || ''), { bold: true });
+  set('M8', 'MARCA'); set('N8', ': ' + (eqInfo.marca || ''), { bold: true });
 
-  set('A9', 'N° VALORIZACIÓN', { bold: true }); set('B9', '');
-  set('M9', 'MODELO', { bold: true }); set('N9', ': ' + (eqInfo.modelo || ''));
+  set('A9', 'N° VALORIZACIÓN'); set('B9', '', { bold: true });
+  set('M9', 'MODELO'); set('N9', ': ' + (eqInfo.modelo || ''), { bold: true });
 
-  set('A10', 'MES VALORACIÓN', { bold: true }); set('B10', iniMes, { align: 'center', numFmt: 'mmm-yy' });
-  set('M10', 'SERIE', { bold: true }); set('N10', ': ' + (eqInfo.serie || ''));
+  set('A10', 'MES VALORACIÓN'); set('B10', iniMes, { align: 'center', numFmt: 'mmm-yy', bold: true });
+  set('M10', 'SERIE'); set('N10', ': ' + (eqInfo.serie || ''), { bold: true });
 
-  set('A11', 'HORAS MAQ. NETOS', { bold: true });
-  set('M11', 'AÑO FABRICACIÓN', { bold: true }); set('N11', ': ' + (eqInfo.anio || ''));
+  set('A11', 'HORAS MAQ. NETOS');
+  set('M11', 'AÑO FABRICACIÓN'); set('N11', ': ' + (eqInfo.anio || ''), { bold: true });
 
-  set('G12', 'TURNO DIA', { bold: true }); set('L12', 'TURNO NOCHE', { bold: true });
+  set('G12', 'TURNO DIA'); set('L12', 'TURNO NOCHE');
 
   // ---- Semanas (domingo a sábado) con los partes del equipo ----
   const porDia = {};
@@ -1628,25 +1639,25 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes) {
   const rTotalTrabaj = r;
   set('A' + rTotalTrabaj, 'TOTAL HORAS TRABAJ.', { header: true });
   set('B' + rTotalTrabaj, { formula: 'G' + rTotalTrabaj + '+L' + rTotalTrabaj }, { bold: true, align: 'center', numFmt: '0.00' });
-  set('G' + rTotalTrabaj, { formula: parcialRows.map(x => 'G' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00' });
-  set('L' + rTotalTrabaj, { formula: parcialRows.map(x => 'L' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00' });
+  set('G' + rTotalTrabaj, { formula: parcialRows.map(x => 'G' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00', fill: 'FFD9D9D9' });
+  set('L' + rTotalTrabaj, { formula: parcialRows.map(x => 'L' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00', fill: 'FFD9D9D9' });
 
   const rDescCalent = rTotalTrabaj + 2, rSubHead = rDescCalent + 1, rNetos = rDescCalent + 2;
   set('A' + rDescCalent, 'DESC. CALENTAMIEN.', { header: true });
   set('B' + rDescCalent, { formula: '+H' + rNetos }, { bold: true, align: 'center', numFmt: '0.00' });
 
-  set('F' + rSubHead, 'Fracc. Hr.', { bold: true, align: 'center', wrap: true });
-  set('G' + rSubHead, 'Días trabajados', { bold: true, align: 'center', wrap: true });
-  set('H' + rSubHead, 'Total / Descuento Calentamiento (Hr.)', { bold: true, align: 'center', wrap: true });
+  set('F' + rSubHead, 'Fracc. Hr.', { header: true, align: 'center', wrap: true });
+  set('G' + rSubHead, 'Días trabajados', { header: true, align: 'center', wrap: true });
+  set('H' + rSubHead, 'Total / Descuento Calentamiento (Hr.)', { header: true, align: 'center', wrap: true });
 
   set('A' + rNetos, 'TOTAL HORAS NETOS', { header: true });
   set('B' + rNetos, { formula: '+B' + rTotalTrabaj + '-B' + rDescCalent }, { bold: true, align: 'center', numFmt: '0.00' });
-  set('E' + rNetos, 'Desc / Día', { bold: true, align: 'center' });
+  set('E' + rNetos, 'Desc / Día', { header: true, align: 'center' });
   set('F' + rNetos, 0.15, { align: 'center', numFmt: '0.00' });
   const diasFormula = semanaRangos.map(w =>
     'SUMPRODUCT(--(((D' + w.ini + ':D' + w.fin + '<>"")+(I' + w.ini + ':I' + w.fin + '<>""))>0))').join('+');
-  set('G' + rNetos, { formula: diasFormula }, { bold: true, align: 'center', numFmt: '0' });
-  set('H' + rNetos, { formula: '+F' + rNetos + '*G' + rNetos }, { bold: true, align: 'center', numFmt: '0.00' });
+  set('G' + rNetos, { formula: diasFormula }, { align: 'center', numFmt: '0' });
+  set('H' + rNetos, { formula: '+F' + rNetos + '*G' + rNetos }, { align: 'center', numFmt: '0.00' });
 
   set('B11', { formula: '+B' + rNetos }, { bold: true, align: 'center', numFmt: '0.00' });
 }
@@ -1699,6 +1710,7 @@ function llenarFormEquipo(e) {
   document.getElementById('fAnio').value = e.anio || '';
   document.getElementById('fProveedor').value = e.proveedor || '';
   document.getElementById('fRazon').value = e.razon_social || '';
+  document.getElementById('fRuc').value = e.ruc || '';
   document.getElementById('fEnOper').checked = !!e.en_operacion;
   document.getElementById('fActivo').checked = !!e.activo;
   document.getElementById('formEquipo').classList.remove('oculto');
@@ -1712,7 +1724,7 @@ async function guardarEquipo() {
     codigo: v('fCodigo').toUpperCase(), nombre: v('fNombre'), grupo: v('fGrupo'),
     marca: v('fMarca') || null, modelo: v('fModelo') || null, serie: v('fSerie') || null,
     anio: v('fAnio') ? Number(v('fAnio')) : null, proveedor: v('fProveedor') || null,
-    razon_social: v('fRazon') || null,
+    razon_social: v('fRazon') || null, ruc: v('fRuc') || null,
     en_operacion: document.getElementById('fEnOper').checked,
     activo: document.getElementById('fActivo').checked
   };
