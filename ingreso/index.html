@@ -1531,13 +1531,13 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
   const nombreHoja = codigo.replace(/[\\/?*[\]:]/g, '-').slice(0, 31);
   const ws = wb.addWorksheet(nombreHoja);
   ws.pageSetup = {
-    orientation: 'landscape', paperSize: 9, scale: 60,
+    orientation: 'landscape', paperSize: 9, scale: 50,
     horizontalCentered: true, verticalCentered: true,
-    margins: { left: 0.25, right: 0.25, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }
+    margins: { left: 0.2362204724409449, right: 0.2362204724409449, top: 0.7480314960629921, bottom: 0.7480314960629921, header: 0.31496062992125984, footer: 0.31496062992125984 }
   };
-  ws.columns = [{ width: 18.3 }, { width: 14.8 }, { width: 17.7 }, { width: 14.8 }, { width: 12.6 }, { width: 8.9 },
-    { width: 15 }, { width: 38.2 }, { width: 12.6 }, { width: 8.9 }, { width: 9 }, { width: 16.7 }, { width: 12.6 },
-    { width: 36.3 }, { width: 2.6 }];
+  ws.columns = [{ width: 21.7 }, { width: 14.9 }, { width: 17.7 }, { width: 11.6 }, { width: 12.6 }, { width: 8.9 },
+    { width: 13 }, { width: 38.6 }, { width: 31.9 }, { width: 12.6 }, { width: 8.9 }, { width: 8.9 }, { width: 13.3 },
+    { width: 39.3 }, { width: 32.8 }, { width: 2.6 }];
 
   const FUENTE = 'Arial Narrow';
   const HEADER_FILL = 'FF2B6C8D';
@@ -1569,48 +1569,49 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
 
   // ---- Encabezado SIG / datos del proyecto y del equipo ----
   ws.mergeCells('A1:A4');
-  if (logoImageId != null) ws.addImage(logoImageId, { tl: { col: 0, row: 0 }, ext: { width: 150, height: 87 } });
+  if (logoImageId != null) ws.addImage(logoImageId, { tl: { col: 0, row: 0 }, ext: { width: 140, height: 74 } });
   else set('A1', 'CCCP', { align: 'center', bold: true });
-  ws.mergeCells('B1:L1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, size: 14, align: 'center', fill: 'FF38761D', fontColor: 'FFFFFFFF' });
-  ws.mergeCells('M1:N1'); set('M1', 'UNIDAD MINERA COBRIZA', { bold: true, align: 'center' });
-  ws.mergeCells('B2:L4'); set('B2', 'REPORTE DE HORAS NETAS DE OPERACIÓN POR EQUIPO', { bold: true, size: 14, align: 'center', wrap: true });
-  set('M2', 'Código', { bold: true, align: 'center' }); set('N2', 'REP-PRO-03', { bold: true, align: 'center' });
-  set('M3', 'Versión', { bold: true, align: 'center' }); set('N3', 1, { align: 'center' });
-  set('M4', 'Página', { bold: true, align: 'center' }); set('N4', '1 de 1', { align: 'center' });
+  ws.mergeCells('B1:M1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, size: 14, align: 'center', fill: 'FF38761D', fontColor: 'FFFFFFFF' });
+  ws.mergeCells('N1:O1'); set('N1', 'UNIDAD MINERA COBRIZA', { bold: true, align: 'center' });
+  ws.mergeCells('B2:M4'); set('B2', 'REPORTE DE HORAS NETAS DE OPERACIÓN POR EQUIPO', { bold: true, size: 14, align: 'center', wrap: true });
+  set('N2', 'Código', { bold: true, align: 'center' }); set('O2', 'REP-PRO-03', { bold: true, align: 'center' });
+  set('N3', 'Versión', { bold: true, align: 'center' }); set('O3', 1, { align: 'center' });
+  set('N4', 'Página', { bold: true, align: 'center' }); set('O4', '1 de 1', { align: 'center' });
 
-  ws.mergeCells('B6:L6');
+  ws.mergeCells('B6:M6');
   set('A6', 'PROYECTO'); set('B6', ': ' + (proyecto ? proyecto.nombre : ''), { bold: true });
-  set('M6', 'CÓD. EQUIPO'); set('N6', codigo, { align: 'center', bold: true });
+  set('N6', 'CÓD. EQUIPO'); set('O6', codigo, { align: 'center', bold: true });
 
   set('A7', 'RAZÓN SOCIAL'); set('B7', ': ' + (eqInfo.razon_social || eqInfo.proveedor || ''), { bold: true });
-  set('M7', 'EQUIPO'); set('N7', ': ' + (eqInfo.nombre || ''), { bold: true });
+  set('N7', 'EQUIPO'); set('O7', ': ' + (eqInfo.nombre || ''), { bold: true });
 
   ws.mergeCells('B8:C8');
   set('A8', 'RUC N°'); set('B8', ': ' + (eqInfo.ruc || ''), { bold: true });
-  set('M8', 'MARCA'); set('N8', ': ' + (eqInfo.marca || ''), { bold: true });
+  set('N8', 'MARCA'); set('O8', ': ' + (eqInfo.marca || ''), { bold: true });
 
   set('A9', 'N° VALORIZACIÓN');
   set('B9', ': ' + (numVal != null ? String(numVal).padStart(2, '0') + ' - ' + iniMes.getFullYear() : ''), { bold: true, fontColor: 'FF0000FF' });
-  set('M9', 'MODELO'); set('N9', ': ' + (eqInfo.modelo || ''), { bold: true });
+  set('N9', 'MODELO'); set('O9', ': ' + (eqInfo.modelo || ''), { bold: true });
 
   set('A10', 'MES VALORACIÓN'); set('B10', ': ' + mesTexto + ' ' + iniMes.getFullYear(), { align: 'center', bold: true });
-  set('M10', 'SERIE'); set('N10', ': ' + (eqInfo.serie || ''), { bold: true });
+  set('N10', 'SERIE'); set('O10', ': ' + (eqInfo.serie || ''), { bold: true });
 
   set('A11', 'HORAS MAQ. NETOS');
-  set('M11', 'AÑO FAB.'); set('N11', ': ' + (eqInfo.anio || ''), { bold: true });
-
-  set('G12', 'TURNO DIA'); set('L12', 'TURNO NOCHE');
+  set('N11', 'AÑO FAB.'); set('O11', ': ' + (eqInfo.anio || ''), { bold: true });
 
   // ---- Semanas (domingo a sábado) con los partes del equipo ----
   const porDia = {};
   partesEq.forEach(p => { porDia[p.fecha + '|' + p.turno] = p; });
-  const CAB = ['SEMANA', 'DIA', 'FECHA', 'N° REPORTE', 'H. INICIAL', 'H. FINAL', 'HRS. TRABAJ.', 'OPERADOR',
+  ws.mergeCells('D13:I13'); set('D13', 'TURNO DIA', { header: true, align: 'center', size: 10.5 });
+  ws.mergeCells('J13:O13'); set('J13', 'TURNO NOCHE', { header: true, align: 'center', size: 10.5 });
+
+  const CAB = ['SEMANA', 'DIA', 'FECHA', 'N° REPORTE', 'H. INICIAL', 'H. FINAL', 'HRS. TRABAJ.', 'OPERADOR', 'LABOR/OBSERV.',
     'N° REP.', 'H. INICIAL', 'H. FINAL', 'HRS. TRABAJ.', 'OPERADOR', 'LABOR/OBSERV.'];
-  const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
+  const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'];
 
   const numSemanas = Math.round(((finExt - iniExt) / 86400000 + 1) / 7);
   const parcialRows = [], semanaRangos = [];
-  let r = 13;
+  let r = 14;
   for (let s = 0; s < numSemanas; s++) {
     CAB.forEach((titulo, i) => set(COLS[i] + r, titulo, { header: true, align: 'center', size: 10.5 }));
     const rIni = r + 1, rFin = r + 7;
@@ -1630,21 +1631,22 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
         set('F' + fila, Number(pd.h_final), { align: 'center', numFmt: '0.00' });
         set('G' + fila, { formula: 'F' + fila + '-E' + fila }, { align: 'center', numFmt: '0.00' });
         set('H' + fila, catalogos.personalMap[pd.operador_id] || '', { wrap: true });
-      } else { ['D', 'E', 'F', 'G', 'H'].forEach(col => set(col + fila, '')); }
+        set('I' + fila, pd.observacion || '', { wrap: true });
+      } else { ['D', 'E', 'F', 'G', 'H', 'I'].forEach(col => set(col + fila, '')); }
       const pn = porDia[fTxt + '|NOCHE'];
       if (pn) {
-        set('I' + fila, pn.n_reporte, { align: 'center' });
-        set('J' + fila, Number(pn.h_inicial), { align: 'center', numFmt: '0.00' });
-        set('K' + fila, Number(pn.h_final), { align: 'center', numFmt: '0.00' });
-        set('L' + fila, { formula: 'K' + fila + '-J' + fila }, { align: 'center', numFmt: '0.00' });
-        set('M' + fila, catalogos.personalMap[pn.operador_id] || '', { wrap: true });
-      } else { ['I', 'J', 'K', 'L', 'M'].forEach(col => set(col + fila, '')); }
-      set('N' + fila, (pd && pd.observacion) || (pn && pn.observacion) || '', { wrap: true });
+        set('J' + fila, pn.n_reporte, { align: 'center' });
+        set('K' + fila, Number(pn.h_inicial), { align: 'center', numFmt: '0.00' });
+        set('L' + fila, Number(pn.h_final), { align: 'center', numFmt: '0.00' });
+        set('M' + fila, { formula: 'L' + fila + '-K' + fila }, { align: 'center', numFmt: '0.00' });
+        set('N' + fila, catalogos.personalMap[pn.operador_id] || '', { wrap: true });
+        set('O' + fila, pn.observacion || '', { wrap: true });
+      } else { ['J', 'K', 'L', 'M', 'N', 'O'].forEach(col => set(col + fila, '')); }
     }
     const rParcial = r + 8;
     set('C' + rParcial, 'PARCIAL', { bold: true });
     set('G' + rParcial, { formula: 'SUM(G' + rIni + ':G' + rFin + ')' }, { bold: true, align: 'center', numFmt: '0.00' });
-    set('L' + rParcial, { formula: 'SUM(L' + rIni + ':L' + rFin + ')' }, { bold: true, align: 'center', numFmt: '0.00' });
+    set('M' + rParcial, { formula: 'SUM(M' + rIni + ':M' + rFin + ')' }, { bold: true, align: 'center', numFmt: '0.00' });
     parcialRows.push(rParcial);
     r += 10;
   }
@@ -1652,11 +1654,11 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
   // ---- Totales y descuento de calentamiento (0.15 h por día trabajado) ----
   const rTotalTrabaj = r;
   set('A' + rTotalTrabaj, 'TOTAL HORAS TRABAJ.', { header: true });
-  set('B' + rTotalTrabaj, { formula: 'G' + rTotalTrabaj + '+L' + rTotalTrabaj }, { bold: true, align: 'center', numFmt: '0.00' });
+  set('B' + rTotalTrabaj, { formula: 'G' + rTotalTrabaj + '+M' + rTotalTrabaj }, { bold: true, align: 'center', numFmt: '0.00' });
   set('G' + rTotalTrabaj, { formula: parcialRows.map(x => 'G' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00', fill: 'FFD9D9D9' });
-  set('L' + rTotalTrabaj, { formula: parcialRows.map(x => 'L' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00', fill: 'FFD9D9D9' });
+  set('M' + rTotalTrabaj, { formula: parcialRows.map(x => 'M' + x).join('+') }, { bold: true, align: 'center', numFmt: '0.00', fill: 'FFD9D9D9' });
 
-  const rDescCalent = rTotalTrabaj + 2, rSubHead = rDescCalent + 1, rNetos = rDescCalent + 2;
+  const rDescCalent = rTotalTrabaj + 1, rSubHead = rDescCalent + 1, rNetos = rDescCalent + 2;
   set('A' + rDescCalent, 'DESC. CALENTAMIEN.', { header: true });
   set('B' + rDescCalent, { formula: '+H' + rNetos }, { bold: true, align: 'center', numFmt: '0.00' });
 
@@ -1669,7 +1671,7 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
   set('E' + rNetos, 'Desc / Día', { header: true, align: 'center' });
   set('F' + rNetos, 0.15, { align: 'center', numFmt: '0.00' });
   const diasFormula = semanaRangos.map(w =>
-    'SUMPRODUCT(--(((D' + w.ini + ':D' + w.fin + '<>"")+(I' + w.ini + ':I' + w.fin + '<>""))>0))').join('+');
+    'SUMPRODUCT(--(((D' + w.ini + ':D' + w.fin + '<>"")+(J' + w.ini + ':J' + w.fin + '<>""))>0))').join('+');
   set('G' + rNetos, { formula: diasFormula }, { align: 'center', numFmt: '0' });
   set('H' + rNetos, { formula: '+F' + rNetos + '*G' + rNetos }, { align: 'center', numFmt: '0.00' });
 
