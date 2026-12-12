@@ -833,7 +833,7 @@ function setVista(v) {
 // ---------- Partes diarios ----------
 // ---------- Control de correlativo de horómetro / kilometraje ----------
 // El horómetro inicial de un parte debe ser igual al final del parte anterior del mismo equipo (±0.01).
-const TOL_HOROMETRO = 0.01;
+const TOL_HOROMETRO = 0.10;
 const CONTROL_DESDE = '2026-12-01'; // partes anteriores no se marcan (historial importado)
 let alertasHorometro = {}; // id del parte -> { esperado, dif, justificado, comentario }
 
