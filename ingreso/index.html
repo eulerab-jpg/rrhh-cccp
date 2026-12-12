@@ -739,7 +739,7 @@ async function fetchTodo(tabla, columnas, aplicar) {
 }
 
 async function cargarCatalogos() {
-  const proyectos = await fetchTodo('proyectos', 'id,codigo,nombre,estado,es_principal,anio', q => q.order('id'));
+  const proyectos = await fetchTodo('proyectos', 'id,codigo,nombre,estado,es_principal,anio,fecha_inicio', q => q.order('id'));
   catalogos.proyectoMap = {};
   proyectos.forEach(p => catalogos.proyectoMap[p.id] = p);
   catalogos.proyectos = proyectos.filter(p => p.estado === 'ACTIVO');
@@ -1530,11 +1530,16 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
   const eqInfo = catalogos.equipoMap[codigo] || {};
   const nombreHoja = codigo.replace(/[\\/?*[\]:]/g, '-').slice(0, 31);
   const ws = wb.addWorksheet(nombreHoja);
-  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-  ws.columns = [{ width: 22.8 }, { width: 14.8 }, { width: 17.7 }, { width: 14.8 }, { width: 12.6 }, { width: 9 },
-    { width: 15 }, { width: 51.7 }, { width: 12.6 }, { width: 9 }, { width: 9 }, { width: 16.7 }, { width: 12.6 },
-    { width: 39 }, { width: 2.6 }];
+  ws.pageSetup = {
+    orientation: 'landscape', paperSize: 9, scale: 60,
+    horizontalCentered: true, verticalCentered: true,
+    margins: { left: 0.25, right: 0.25, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 }
+  };
+  ws.columns = [{ width: 18.3 }, { width: 14.8 }, { width: 17.7 }, { width: 14.8 }, { width: 12.6 }, { width: 8.9 },
+    { width: 15 }, { width: 38.2 }, { width: 12.6 }, { width: 8.9 }, { width: 9 }, { width: 16.7 }, { width: 12.6 },
+    { width: 36.3 }, { width: 2.6 }];
 
+  const FUENTE = 'Arial Narrow';
   const HEADER_FILL = 'FF2B6C8D';
   function set(addr, value, opts) {
     opts = opts || {};
@@ -1542,7 +1547,7 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
     c.value = value;
     const negrita = opts.bold || opts.header;
     const colorFuente = opts.header ? 'FFFFFFFF' : opts.fontColor;
-    if (negrita || colorFuente) c.font = { bold: !!negrita, size: opts.size || 11, color: colorFuente ? { argb: colorFuente } : undefined };
+    c.font = { name: FUENTE, bold: !!negrita, size: opts.size || 11, color: colorFuente ? { argb: colorFuente } : undefined };
     const relleno = opts.header ? HEADER_FILL : opts.fill;
     if (relleno) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: relleno } };
     c.alignment = { horizontal: opts.align || null, vertical: 'middle', wrapText: !!opts.wrap };
@@ -1553,12 +1558,20 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
     }
     return c;
   }
+  // N° de valorización = meses transcurridos desde el inicio del proyecto hasta el periodo exportado (01, 02, 03...)
+  function numeroValorizacion() {
+    if (!proyecto || !proyecto.fecha_inicio) return null;
+    const ini = aFecha(proyecto.fecha_inicio);
+    return (iniMes.getFullYear() - ini.getFullYear()) * 12 + (iniMes.getMonth() - ini.getMonth()) + 1;
+  }
+  const numVal = numeroValorizacion();
+  const mesTexto = MESES[iniMes.getMonth()].charAt(0).toUpperCase() + MESES[iniMes.getMonth()].slice(1);
 
   // ---- Encabezado SIG / datos del proyecto y del equipo ----
   ws.mergeCells('A1:A4');
   if (logoImageId != null) ws.addImage(logoImageId, { tl: { col: 0, row: 0 }, ext: { width: 150, height: 87 } });
   else set('A1', 'CCCP', { align: 'center', bold: true });
-  ws.mergeCells('B1:L1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, align: 'center', fill: 'FF38761D', fontColor: 'FFFFFFFF' });
+  ws.mergeCells('B1:L1'); set('B1', 'SISTEMA INTEGRADO DE GESTIÓN - SIG', { bold: true, size: 14, align: 'center', fill: 'FF38761D', fontColor: 'FFFFFFFF' });
   ws.mergeCells('M1:N1'); set('M1', 'UNIDAD MINERA COBRIZA', { bold: true, align: 'center' });
   ws.mergeCells('B2:L4'); set('B2', 'REPORTE DE HORAS NETAS DE OPERACIÓN POR EQUIPO', { bold: true, size: 14, align: 'center', wrap: true });
   set('M2', 'Código', { bold: true, align: 'center' }); set('N2', 'REP-PRO-03', { bold: true, align: 'center' });
@@ -1576,14 +1589,15 @@ function hojaResumenHM(wb, codigo, proyecto, partesEq, iniExt, finExt, iniMes, l
   set('A8', 'RUC N°'); set('B8', ': ' + (eqInfo.ruc || ''), { bold: true });
   set('M8', 'MARCA'); set('N8', ': ' + (eqInfo.marca || ''), { bold: true });
 
-  set('A9', 'N° VALORIZACIÓN'); set('B9', '', { bold: true });
+  set('A9', 'N° VALORIZACIÓN');
+  set('B9', ': ' + (numVal != null ? String(numVal).padStart(2, '0') + ' - ' + iniMes.getFullYear() : ''), { bold: true, fontColor: 'FF0000FF' });
   set('M9', 'MODELO'); set('N9', ': ' + (eqInfo.modelo || ''), { bold: true });
 
-  set('A10', 'MES VALORACIÓN'); set('B10', iniMes, { align: 'center', numFmt: 'mmm-yy', bold: true });
+  set('A10', 'MES VALORACIÓN'); set('B10', ': ' + mesTexto + ' ' + iniMes.getFullYear(), { align: 'center', bold: true });
   set('M10', 'SERIE'); set('N10', ': ' + (eqInfo.serie || ''), { bold: true });
 
   set('A11', 'HORAS MAQ. NETOS');
-  set('M11', 'AÑO FABRICACIÓN'); set('N11', ': ' + (eqInfo.anio || ''), { bold: true });
+  set('M11', 'AÑO FAB.'); set('N11', ': ' + (eqInfo.anio || ''), { bold: true });
 
   set('G12', 'TURNO DIA'); set('L12', 'TURNO NOCHE');
 
