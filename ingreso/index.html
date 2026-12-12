@@ -925,7 +925,7 @@ function filtrarPartes() {
   const lista = partesCache.filter(p => (!eq || p.equipo_codigo === eq) && (!tipo || grupoDe(p.equipo_codigo) === tipo));
   document.getElementById('conteoPartes').textContent = lista.length;
   const pendHorom = sinCorrelativo(lista);
-  document.getElementById('alertaHorometro').innerHTML = pendHorom ? '<div class="msg error">⚠ ' + pendHorom + ' parte(s) no cuadran con el horómetro del parte anterior (tolerancia ±0.01). Revísalos con el parte físico: corrige el horómetro o escribe un comentario del supervisor.</div>' : '';
+  document.getElementById('alertaHorometro').innerHTML = pendHorom ? '<div class="msg error">⚠ ' + pendHorom + ' parte(s) no cuadran con el horómetro del parte anterior (tolerancia ±' + TOL_HOROMETRO.toFixed(2) + '). Revísalos con el parte físico: corrige el horómetro o escribe un comentario del supervisor.</div>' : '';
   document.getElementById('cuerpoPartes').innerHTML = lista.map(p => `
     <tr>
       <td>${fechaCorta(p.fecha)}</td><td>${escapar(p.n_reporte)}</td><td>${escapar(p.turno)}</td>
@@ -937,7 +937,7 @@ function filtrarPartes() {
       <td>${escapar(DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad)}</td><td>${badge(p.estado)}</td>
       <td class="no-imprimir"><div class="acciones">
         <button class="btn-sec" onclick="editarParte(${p.id})">Editar</button>
-        ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : ''}
+        ${p.estado !== 'APROBADO' ? `<button class="btn" onclick="aprobar(${p.id})">Aprobar</button>` : `<button class="btn-sec" onclick="revertirABandeja(${p.id})">Volver a bandeja</button>`}
         <button class="btn-sec" onclick="anular(${p.id})">Anular</button>
       </div></td>
     </tr>`).join('');
@@ -966,8 +966,8 @@ async function anular(id) {
 async function revertirABandeja(id) {
   if (!confirm('¿Devolver este parte a la bandeja? Saldrá del reporte hasta que lo vuelvas a aprobar.')) return;
   const { error } = await sb.from('partes_diarios').update({ estado: 'VIGENTE', aprobado_por: null, aprobado_en: null }).eq('id', id);
-  if (error) { mensaje('msgReporte', 'No se pudo devolver el parte: ' + error.message, 'error'); return; }
-  cargarReporte();
+  if (error) { mensaje(vistaOper === 'partes' ? 'msgPartes' : 'msgReporte', 'No se pudo devolver el parte: ' + error.message, 'error'); return; }
+  if (vistaOper === 'partes') cargarPartes(); else cargarReporte();
 }
 
 // ---------- Partes anulados ----------
@@ -1250,7 +1250,7 @@ function renderReporte() {
             <td class="num">${Number(p.h_inicial).toFixed(2)}</td>
             <td class="num">${a.esperado.toFixed(2)}</td>
             <td class="num dif">${(a.dif > 0 ? '+' : '') + a.dif.toFixed(2)}</td>
-            <td><button class="btn-sec" onclick="revertirABandeja(${p.id})">Revertir a bandeja</button></td>
+            <td><button class="btn-sec" onclick="revertirABandeja(${p.id})">Volver a bandeja</button></td>
           </tr>`; }).join('')}</tbody>
       </table>
     </details>` : '';
