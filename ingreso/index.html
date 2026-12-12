@@ -1300,7 +1300,7 @@ function renderReporte() {
       grupoDe(p.equipo_codigo), catalogos.personalMap[p.operador_id] || '', n2(esDeHM(p.equipo_codigo) ? 0 : hmDe(p)),
       n2(p.combustible_gal), p.viajes_mayor_1km ?? 0, p.viajes_menor_05km ?? 0, DISPONIBILIDADES[p.disponibilidad] || p.disponibilidad, alertasHorometro[p.id] ? (alertasHorometro[p.id].justificado ? 'Justificado' : 'Sin correlativo (dif ' + alertasHorometro[p.id].dif.toFixed(2) + ')') : 'OK']);
     const cabD = ['Fecha', 'N° rep.', 'Turno', 'Proyecto', 'Equipo', 'Grupo', 'Operador', 'HM', 'Comb. (gal)', 'Viajes >1 km', 'Viajes <0.5 km', 'Disponibilidad', 'Control horómetro'];
-    const tablaDetalle = tablaHTML(cabD, filasD, [7, 8, 9, 10], false);
+    const tablaDetalle = `<div class="tabla-wrap"><table><thead><tr>${cabD.map((c, i) => `<th class="${[7, 8, 9, 10].includes(i) ? 'num' : ''}">${escapar(c)}</th>`).join('')}<th class="no-imprimir"></th></tr></thead><tbody>${filasD.map((r, i) => '<tr>' + r.map((c, j) => `<td class="${[7, 8, 9, 10].includes(j) ? 'num' : ''}">${escapar(c)}</td>`).join('') + `<td class="no-imprimir"><button class="btn-sec" onclick="revertirABandeja(${det[i].id})">Volver a bandeja</button></td></tr>`).join('')}</tbody></table></div>`;
 
     filasExport = [cabG, ...filasG.map(r => r.map(c => c)), [], cabD, ...filasD];
     cont.innerHTML = `
