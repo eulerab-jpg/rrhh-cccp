@@ -956,7 +956,7 @@ async function anular(id) {
   const motivo = prompt('Motivo de la anulación (obligatorio):');
   if (motivo === null) return;
   if (!motivo.trim()) { mensaje('msgPartes', 'Escribe el motivo para anular el parte.', 'error'); return; }
-  const { error } = await sb.from('partes_diarios').update({ estado: 'ANULADO', motivo_anulacion: motivo.trim(), anulado_por: usuario.email, anulado_en: new Date().toISOString() }).eq('id', id);
+  const { error } = await sb.from('partes_diarios').update({ estado: 'ANULADO', motivo_anulacion: motivo.trim() + SEP_ANULADO_POR + usuario.email, anulado_en: new Date().toISOString() }).eq('id', id);
   if (error) { mensaje('msgPartes', 'No se pudo anular: ' + error.message, 'error'); return; }
   mensaje('msgPartes', '');
   cargarPartes();
@@ -989,11 +989,15 @@ async function cargarAnulados() {
         <td>${escapar(codigoProyecto(p.proyecto_id))}</td><td><b>${escapar(p.equipo_codigo)}</b></td>
         <td class="wrap">${escapar(catalogos.personalMap[p.operador_id] || '')}</td>
         <td class="num">${n1(hmDe(p))}</td>
-        <td class="wrap"><b>${escapar(p.motivo_anulacion || 'Sin motivo registrado')}</b></td>
-        <td>${escapar(p.anulado_por || '')}</td>
+        <td class="wrap"><b>${escapar(motivoDe(p) || 'Sin motivo registrado')}</b></td>
+        <td>${escapar(anuladoPorDe(p))}</td>
       </tr>`).join('');
   } catch (e) { mensaje('msgAnulados', 'Error: ' + e.message, 'error'); }
 }
+
+const SEP_ANULADO_POR = ' | Anulado por: ';
+function motivoDe(p) { return String(p.motivo_anulacion || '').split(SEP_ANULADO_POR)[0]; }
+function anuladoPorDe(p) { const partes = String(p.motivo_anulacion || '').split(SEP_ANULADO_POR); return partes[1] || ''; }
 
 async function eliminar(id) {
   if (!confirm('¿Eliminar este parte? No se puede deshacer.')) return;
